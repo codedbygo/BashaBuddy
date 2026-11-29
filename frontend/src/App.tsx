@@ -67,8 +67,9 @@ export default function App() {
     if (messages.length) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, phase]);
 
-  // Remembered so follow-ups like "What documents are needed?" refer to the last service discussed.
-  const lastSchemeId = messages.findLast((m): m is AssistantMsg => m.role === "assistant" && !!m.data.scheme)?.data.scheme?.id;
+  // Follow-ups like "What documents are needed?" refer to the service in the latest answer.
+  // If that answer had no service (e.g. "I don't have information about passports"), there is no context.
+  const lastSchemeId = messages.findLast((m): m is AssistantMsg => m.role === "assistant")?.data.scheme?.id;
 
   const speakMsg = useCallback(
     (id: string, data: ChatResponse) => {

@@ -49,11 +49,13 @@ QUESTION_INTENTS = [
 FILLER = {_w for _, ws in QUESTION_INTENTS for w in ws for _w in w.lower().split()} | set("""
 i me my we a an the to for of in on is are am do does can could should would will be it this that these
 there please simple simply go need needed want get government govt scheme schemes service services yojana
+they them those its
 english telugu hindi you your which what how where who with from any some some all about
 मैं मुझे मेरा हम यह वह के की का को से में है हैं हूँ क्या कैसे कहाँ कहां कौन कर करें करना सकता सकती चाहिए लिए
 जाऊँ जाऊं जाना सरकारी योजना सेवा आसान हिंदी तेलुगु
+इस उस इसके इसका इसकी उसके उसका उसकी इसमें इसे यही वही ये वो
 నేను నాకు నా మేము ఈ ఆ కోసం కి కు లో ఏ ఏమి ఎలా ఎక్కడ ఎవరు చేయాలి చేయవచ్చు చేసుకోవాలి వెళ్ళాలి వెళ్లాలి కావాలి
-ప్రభుత్వ పథకం పథకాలు సేవ సులభంగా సులభమైన తెలుగులో గురించి దీని దాని
+ప్రభుత్వ పథకం పథకాలు సేవ సులభంగా సులభమైన తెలుగులో గురించి దీని దాని దీనికి దానికి ఇది అది దీనిని దానిని
 """.split())
 GREETING = ["hello", "hi", "hey", "namaste", "namaskar", "नमस्ते", "नमस्कार", "నమస్తే", "నమస్కారం", "హలో"]
 LANG_SWITCH = [
@@ -191,12 +193,14 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
 
     intent = next((name for name, words in QUESTION_INTENTS if _has(text, words)), None)
     scheme = find_scheme(text)
-    if scheme is None and intent and last_scheme_id in BY_ID:
-        scheme = BY_ID[last_scheme_id]  # follow-up like "What documents do I need?"
+    words = {w.strip("?.!,।:;\"'") for w in text.split()} - {""}
+    names_something = bool(words - FILLER - {_norm(g) for g in GREETING})
+    # Follow-up like "What documents do I need?" reuses the last scheme, but only if the question
+    # names nothing else: "How do I get a passport?" must not be answered with the previous scheme.
+    if scheme is None and intent and not names_something and last_scheme_id in BY_ID:
+        scheme = BY_ID[last_scheme_id]
 
     if scheme is None:
-        words = {w.strip("?.!,।:;\"'") for w in text.split()} - {""}
-        names_something = bool(words - FILLER - {_norm(g) for g in GREETING})
         if intent is None and _has(text, GREETING) and not names_something:
             return base | {"intent": "greeting", "answer": T["greeting"][lang], "suggestions": DEFAULT_SUGGESTIONS[lang]}
         if names_something:

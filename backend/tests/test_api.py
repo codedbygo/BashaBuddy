@@ -79,6 +79,18 @@ def test_follow_up_uses_context():
     assert res["intent"] == "documents" and res["scheme"]["id"] == "national-scholarship"
 
 
+def test_unrelated_service_after_context_is_not_answered_with_old_scheme():
+    # Regression: after an income certificate answer, "passport" must not reuse income certificate.
+    for q in ["How do I get a passport?", "What documents are needed for a driving licence?"]:
+        res = chat(q, last="income-certificate")
+        assert res["intent"] == "unknown" and res["scheme"] is None, q
+    # Genuine follow-ups that name nothing new still use the remembered scheme, in all languages.
+    assert chat("What documents are required?", last="income-certificate")["scheme"]["id"] == "income-certificate"
+    assert chat("ఏ పత్రాలు కావాలి?", "te", last="national-scholarship")["scheme"]["id"] == "national-scholarship"
+    assert chat("इसके लिए कौन से दस्तावेज़ चाहिए?", "hi", last="ration-card")["scheme"]["id"] == "ration-card"
+    assert chat("దీనికి ఎలా దరఖాస్తు చేయాలి?", "te", last="ration-card")["scheme"]["id"] == "ration-card"
+
+
 def test_telugu_and_hindi():
     res = chat("స్కాలర్‌షిప్ కోసం ఏ పత్రాలు కావాలి?", "te")
     assert res["intent"] == "documents" and res["scheme"]["id"] == "national-scholarship"
