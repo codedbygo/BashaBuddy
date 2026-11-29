@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LANGS, type Lang } from "./i18n";
+import { getUserMediaError, MIME_TYPES, recognitionError, SpeechRecognitionCtor, startSpeaking, type MicError, type Recognition, type SpeakResult } from "./voice";
 
-export type MicError = "denied" | "missing" | "unsupported" | "generic";
+export type { MicError, SpeakResult };
 const MAX_SECONDS = 60;
-const MIME_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
 /** Records one clip on demand. Never records without an explicit start() call. */
 export function useRecorder(onComplete: (blob: Blob) => void) {
@@ -31,8 +31,7 @@ export function useRecorder(onComplete: (blob: Blob) => void) {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
     } catch (e) {
-      const name = (e as DOMException).name;
-      return name === "NotAllowedError" || name === "SecurityError" ? "denied" : name === "NotFoundError" ? "missing" : "generic";
+      return getUserMediaError(e);
     }
     const mimeType = MIME_TYPES.find((m) => MediaRecorder.isTypeSupported(m));
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -77,21 +76,6 @@ export function useRecorder(onComplete: (blob: Blob) => void) {
   return { recording, seconds, analyser, start, stop, cancel };
 }
 
-// Minimal typing for the Web Speech API (not in TypeScript's DOM lib).
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-const SpeechRecognitionCtor: (new () => Recognition) | undefined =
-  typeof window !== "undefined" ? ((window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition) : undefined;
-
 /**
  * Browser speech recognition, used when no Whisper server is available (e.g. Vercel-only hosting).
  * Chrome sends the audio to its own speech service; BhashaBuddy never stores it.
@@ -115,10 +99,7 @@ export function useBrowserRecognition(onComplete: (text: string, error: MicError
       setInterim(state.text);
     };
     r.onerror = (e) => {
-      // "no-speech" and "aborted" just end with an empty transcript.
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") state.error = "denied";
-      else if (e.error === "audio-capture") state.error = "missing";
-      else if (e.error === "network") state.error = "generic";
+      state.error = recognitionError(e.error) ?? state.error;
     };
     r.onend = () => {
       rec.current = null;
@@ -148,8 +129,6 @@ export function useBrowserRecognition(onComplete: (text: string, error: MicError
   return { supported: !!SpeechRecognitionCtor, listening, interim, start, stop, cancel };
 }
 
-export type SpeakResult = "ok" | "no-voice" | "unsupported";
-
 /** Browser SpeechSynthesis, picking a voice that matches the selected language. */
 export function useSpeech() {
   const supported = typeof window !== "undefined" && "speechSynthesis" in window;
@@ -174,34 +153,11 @@ export function useSpeech() {
 
   const speak = useCallback(
     (id: string, text: string, lang: Lang): SpeakResult => {
-      if (!supported) return "unsupported";
-      const voices = speechSynthesis.getVoices();
-      const target = LANGS.find((l) => l.code === lang)!.speech.toLowerCase();
-      const norm = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-").toLowerCase();
-      const voice = voices.find((v) => norm(v) === target) ?? voices.find((v) => norm(v).startsWith(lang));
-      // Never read Telugu or Hindi text with an English voice; it would be gibberish.
-      if (!voice && (lang !== "en" || voices.length === 0)) return "no-voice";
-
-      speechSynthesis.cancel();
-      // Speak line by line: Chrome cuts off single utterances longer than ~15 seconds.
-      const lines = text
-        .replace(/https?:\/\/\S+/g, "")
-        .split("\n")
-        .map((l) => l.replace(/^[•\-\s]+/, "").trim())
-        .filter(Boolean);
-      lines.forEach((line, i) => {
-        const u = new SpeechSynthesisUtterance(line);
-        if (voice) u.voice = voice;
-        u.lang = voice?.lang ?? target;
-        u.rate = 0.95;
-        if (i === lines.length - 1) u.onend = () => setSpeakingId((cur) => (cur === id ? null : cur));
-        u.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
-        speechSynthesis.speak(u);
-      });
-      setSpeakingId(id);
-      return "ok";
+      const result = startSpeaking(text, lang, () => setSpeakingId((cur) => (cur === id ? null : cur)));
+      if (result === "ok") setSpeakingId(id);
+      return result;
     },
-    [supported],
+    [],
   );
 
   return { supported, speakingId, speak, stop };

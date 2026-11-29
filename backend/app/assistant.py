@@ -38,10 +38,10 @@ SAFETY_INTENTS = [
     ("status_or_submit", ["application status", "check my status", "track my application", "submit for me", "apply for me", "submit my application", "fill the form for me", "आवेदन की स्थिति", "मेरा आवेदन जमा", "मेरे लिए आवेदन", "దరఖాస్తు స్థితి", "నా కోసం దరఖాస్తు", "నా దరఖాస్తు సమర్పించ"]),
 ]
 QUESTION_INTENTS = [
-    ("documents", ["document", "documents", "papers", "proof", "proofs", "certificates needed", "what do i need", "what is needed", "required", "dastavez", "kagaz", "दस्तावेज", "दस्तावेज़", "कागज", "कागज़ात", "डॉक्यूमेंट", "పత్రాలు", "డాక్యుమెంట్", "డాక్యుమెంట్లు", "కాగితాలు", "ఏమి కావాలి", "ఏం కావాలి"]),
-    ("eligibility", ["eligible", "eligibility", "qualify", "who can", "can i get", "am i", "patra", "पात्र", "पात्रता", "कौन ले सकता", "क्या मुझे मिलेगा", "అర్హత", "అర్హులు", "అర్హుడ", "అర్హురాల", "ఎవరు పొందవచ్చు", "నాకు వస్తుందా"]),
-    ("application_steps", ["apply", "application", "how to get", "how do i get", "how can i get", "where", "process", "procedure", "steps", "register", "registration", "आवेदन", "कैसे", "कहाँ", "कहां", "अप्लाई", "प्रक्रिया", "దరఖాస్తు", "ఎలా", "ఎక్కడ", "అప్లై", "ప్రక్రియ"]),
-    ("scheme_info", ["explain", "tell me", "what is", "about", "details", "समझाइए", "समझाओ", "बताइए", "बताओ", "क्या है", "వివరించండి", "చెప్పండి", "అంటే ఏమిటి", "వివరాలు"]),
+    ("documents", ["document", "documents", "papers", "proof", "proofs", "certificates needed", "what do i need", "what is needed", "required", "dastavez", "kagaz", "दस्तावेज", "दस्तावेज़", "कागज", "कागज़ात", "डॉक्यूमेंट", "పత్రాలు", "డాక్యుమెంట్", "డాక్యుమెంట్లు", "కాగితాలు", "ఏమి కావాలి", "ఏం కావాలి", "kya kya", "kya chahiye", "patralu", "kaagaz", "kagzat", "documents enti"]),
+    ("eligibility", ["eligible", "eligibility", "qualify", "who can", "can i get", "am i", "patra", "पात्र", "पात्रता", "कौन ले सकता", "क्या मुझे मिलेगा", "అర్హత", "అర్హులు", "అర్హుడ", "అర్హురాల", "ఎవరు పొందవచ్చు", "నాకు వస్తుందా", "arhata", "arhulu", "patrata", "kaun eligible"]),
+    ("application_steps", ["apply", "application", "how to get", "how do i get", "how can i get", "where", "process", "procedure", "steps", "register", "registration", "आवेदन", "कैसे", "कहाँ", "कहां", "अप्लाई", "प्रक्रिया", "దరఖాస్తు", "ఎలా", "ఎక్కడ", "అప్లై", "ప్రక్రియ", "kaise", "kahan", "ela", "ekkada", "darakhastu"]),
+    ("scheme_info", ["explain", "tell me", "what is", "about", "details", "समझाइए", "समझाओ", "बताइए", "बताओ", "क्या है", "వివరించండి", "చెప్పండి", "అంటే ఏమిటి", "వివరాలు", "gurinchi", "cheppandi", "batao", "bataiye", "samjhao"]),
 ]
 # Words that carry no service name. If a question has nothing beyond these, it is generic
 # ("How do I apply?") and we ask which service; otherwise it names a service we lack ("passport").
@@ -184,7 +184,7 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     if lang not in LANGS:
         lang = "en"
 
-    base = {"language": lang, "scheme": None, "verification_status": None, "follow_up": None,
+    base = {"language": lang, "scheme": None, "verification_status": None, "follow_up": None, "follow_up_query": None,
             "suggestions": [], "disclaimer": T["disclaimer"][lang]}
 
     for intent, words in SAFETY_INTENTS:
@@ -214,18 +214,18 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     name = scheme["name"][lang]
     if intent == "documents":
         body = f"{T['h_docs'][lang].format(name=name)}\n{_bullets(scheme['required_documents'][lang])}"
-        follow = T["fu_steps"][lang]
+        follow, follow_q = T["fu_steps"][lang], "q_steps"
     elif intent == "eligibility":
         body = f"{T['h_elig'][lang].format(name=name)}\n{_bullets(scheme['eligibility'][lang])}\n\n{T['elig_note'][lang]}"
-        follow = T["fu_docs"][lang]
+        follow, follow_q = T["fu_docs"][lang], "q_docs"
     elif intent == "application_steps":
         steps = "\n".join(f"{i}. {s}" for i, s in enumerate(scheme["application_steps"][lang], 1))
         body = f"{T['h_steps'][lang].format(name=name)}\n{steps}\n\n{T['steps_note'][lang]}"
-        follow = T["fu_docs"][lang]
+        follow, follow_q = T["fu_docs"][lang], "q_docs"
     else:
         intent = "certificate_info" if scheme["category"] == "certificate" else "scheme_info"
         body = f"{name}\n{scheme['description'][lang]}\n\n{T['h_helps'][lang]}\n{_bullets(scheme['who_it_may_help'][lang])}"
-        follow = T["fu_elig"][lang]
+        follow, follow_q = T["fu_elig"][lang], "q_elig"
 
     summary = {k: scheme[k] for k in ("id", "category", "official_source", "verification_status", "last_verified")}
     return base | {
@@ -234,5 +234,7 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
         "scheme": summary | {"name": name},
         "verification_status": scheme["verification_status"],
         "follow_up": follow,
+        # The question to send when the user answers "yes" to follow_up (used by hands-free mode).
+        "follow_up_query": T[follow_q][lang].format(name=name),
         "suggestions": _scheme_suggestions(scheme, lang, intent),
     }

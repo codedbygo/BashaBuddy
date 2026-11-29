@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Check, Copy, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
+  AlertCircle, Check, ClipboardCheck, Copy, Ear, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
   RefreshCw, RotateCcw, SendHorizontal, ShieldCheck, ShoppingBasket, Sprout, Square, ThumbsDown, ThumbsUp, Trash2,
-  Volume2, WifiOff, X,
+  PenLine, Volume2, WifiOff, X,
 } from "lucide-react";
+import { CounterKit } from "./CounterKit";
+import { HandsFree } from "./HandsFree";
 import { api, ApiError, type ChatResponse, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
 import { LANGS, STRINGS, type Lang, type Strings } from "./i18n";
+import type { VoiceMode } from "./voice";
 
 type Msg =
   | { id: string; role: "user"; text: string }
@@ -36,6 +39,7 @@ export default function App() {
   const [micError, setMicError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [server, setServer] = useState<ServerState>("checking");
+  const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean } | null>(null);
   const speech = useSpeech();
   const endRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLTextAreaElement>(null);
@@ -141,7 +145,7 @@ export default function App() {
     setTimeout(() => reviewRef.current?.focus(), 50);
   });
   // Whisper on our server when it is up (better for accents); otherwise the browser's recognizer (Vercel-only hosting).
-  const voiceMode: "whisper" | "browser" | "none" = server === "ready" ? "whisper" : browserStt.supported ? "browser" : "none";
+  const voiceMode: VoiceMode = server === "ready" ? "whisper" : browserStt.supported ? "browser" : "none";
 
   const startRecording = async () => {
     speech.stop();
@@ -166,6 +170,11 @@ export default function App() {
   };
 
   const voiceAvailable = voiceMode !== "none";
+  const openOverlay = (o: NonNullable<typeof overlay>) => {
+    speech.stop();
+    cancelVoice();
+    setOverlay(o);
+  };
   const micDisabled = phase === "thinking" || phase === "transcribing";
   const onMic = () => {
     if (speech.speakingId) return speech.stop();
@@ -175,7 +184,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header t={t} lang={lang} setLang={setLang} server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} />
+      <Header t={t} lang={lang} setLang={setLang} server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-40 pt-4">
         <p role="note" className="flex items-start gap-2 rounded-2xl border border-saffron/30 bg-saffron-soft px-4 py-3 text-sm text-[#7a4510]">
@@ -184,7 +193,7 @@ export default function App() {
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} />
+          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -210,6 +219,7 @@ export default function App() {
                   speaking={speech.speakingId === m.id}
                   onSpeak={() => (speech.speakingId === m.id ? speech.stop() : speakMsg(m.id, m.data))}
                   onAsk={ask}
+                  onKit={(form) => m.data.scheme && openOverlay({ kind: "kit", schemeId: m.data.scheme.id, form })}
                   onFeedback={(helpful) => {
                     api.feedback(helpful, m.data.intent, m.data.scheme?.id);
                     setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, feedback: helpful } : x)));
@@ -289,11 +299,16 @@ export default function App() {
           </>
         )}
       </Dock>
+
+      {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} />}
+      {overlay?.kind === "kit" && (
+        <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
+      )}
     </div>
   );
 }
 
-function Header({ t, lang, setLang, server, onRetry, onClear }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void }) {
+function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void; onHandsFree?: () => void }) {
   const badge = {
     ready: { text: t.voiceReady, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
     loading: { text: t.voiceLoading, cls: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500 animate-pulse" },
@@ -316,6 +331,11 @@ function Header({ t, lang, setLang, server, onRetry, onClear }: { t: Strings; la
             {/* Phones: dot only (the hero and mic button already say when voice is off). */}
             <span className="sr-only sm:not-sr-only">{badge.text}</span>
           </button>
+          {onHandsFree && (
+            <button onClick={onHandsFree} className="grid size-10 place-items-center rounded-full text-brand hover:bg-brand-soft" aria-label={t.handsFree} title={t.handsFree}>
+              <Ear className="size-5" />
+            </button>
+          )}
           {onClear && (
             <button onClick={onClear} className="grid size-10 place-items-center rounded-full text-muted hover:bg-black/5" aria-label={t.clear} title={t.clear}>
               <Trash2 className="size-5" />
@@ -335,7 +355,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear }: { t: Strings; la
   );
 }
 
-function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null }) {
+function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -351,6 +371,15 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
           </button>
           <p className="font-semibold text-brand">{recording ? t.listening : phase === "transcribing" ? t.transcribing : voiceAvailable ? t.tapToSpeak : t.voiceOff}</p>
           <p className="text-sm text-muted">{t.orType} ↓</p>
+          {voiceAvailable && (
+            <button onClick={onHandsFree} className="mt-3 flex w-full max-w-sm items-center gap-3 rounded-2xl bg-brand-soft p-3 text-left ring-1 ring-brand/15 transition hover:bg-brand/15">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white"><Ear className="size-6" aria-hidden /></span>
+              <span>
+                <span className="block font-semibold text-brand">{t.handsFree}</span>
+                <span className="block text-sm text-muted">{t.handsFreeHint}</span>
+              </span>
+            </button>
+          )}
           {micError && <p role="alert" className="flex max-w-sm items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-left text-sm text-red-800 ring-1 ring-red-200"><MicOff className="mt-0.5 size-4 shrink-0" aria-hidden />{micError}</p>}
         </div>
       </section>
@@ -381,7 +410,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
   );
 }
 
-function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onFeedback: (h: boolean) => void }) {
+function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onKit: (form: boolean) => void; onFeedback: (h: boolean) => void }) {
   const { data } = msg;
   const [copied, setCopied] = useState(false);
   // Source is shown as a link below, so drop the plain-text line from the body.
@@ -409,6 +438,16 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onFeedback }: { msg: 
             {t.source}: {new URL(data.scheme.official_source).hostname} <ExternalLink className="size-3.5" aria-hidden />
           </a>
         </p>
+      )}
+      {data.scheme && (
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button onClick={() => onKit(false)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
+            <ClipboardCheck className="size-5 shrink-0" aria-hidden />{t.showOfficer}
+          </button>
+          <button onClick={() => onKit(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand hover:bg-brand/15">
+            <PenLine className="size-5 shrink-0" aria-hidden />{t.fillForm}
+          </button>
+        </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-black/5 pt-3">
         <Action onClick={onSpeak} label={speaking ? t.stopListening : t.listen} active={speaking}>{speaking ? <Square className="size-3.5 fill-current" /> : <Volume2 className="size-4" />}</Action>

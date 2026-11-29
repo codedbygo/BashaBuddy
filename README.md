@@ -25,6 +25,15 @@ Government websites are often in formal English, spread across many portals, and
 
 ## 3. Features
 
+### Beyond question and answer
+
+- **Voice-only mode, for people who cannot read comfortably.** One big button. The user speaks, the app reads the question back ("You asked: ... Is that right?"), the user answers yes or no by voice (అవును / हाँ / yes), hears the answer, then hears an offer for the next step ("Shall I tell you the documents?"). Nothing on screen has to be read. If the device has no voice for the language, it says so and shows large Yes / No buttons instead of opening the mic blindly.
+- **Counter kit: "show the officer".** One tap turns an answer into a sheet for the office counter: the service and documents in the user's language and in English, with the documents the user has ticked. It prints as a clean page or goes to family on WhatsApp (service and documents only, never personal details).
+- **Fill the form by voice.** The user says their name, father's or husband's name, age, mobile number and address in Telugu or Hindi. BhashaBuddy converts names and places to English letters on the device ("లక్ష్మి దేవి" becomes "Lakshmi Devi") and prints an English draft to copy onto the official form. Answers never leave the phone and are not saved. It never asks for Aadhaar, OTP or bank details; the draft says to write Aadhaar by hand at the office.
+- **Code-mixed speech.** "income certificate ki documents enti?", "ration card ke liye kya kya chahiye?" and romanized words like "raitu" work, because that is how people actually talk.
+
+### Core
+
 - **Voice input in Telugu, Hindi and English.** Two modes, picked automatically:
   - **Whisper mode** (backend running with Faster-Whisper, e.g. locally): audio is recorded with MediaRecorder and transcribed on the server.
   - **Browser mode** (Vercel deployment): the browser's built-in speech recognition (Chrome, Edge, Android Chrome) converts speech to text.
@@ -200,9 +209,9 @@ source .venv/bin/activate
 pytest -q
 ```
 
-The suite (15 tests) covers dataset shape and honesty, scheme endpoints, intent detection, documents, eligibility, application steps, context follow-ups, Telugu and Hindi matching, unsupported questions, safety intents, request validation, and transcription errors (model unavailable, wrong file type, oversize upload, undecodable audio). Tests run with Whisper disabled, so they need no model download.
+The backend suite (18 tests) covers dataset shape and honesty, scheme endpoints, intent detection, documents, eligibility, application steps, context follow-ups, Telugu and Hindi matching, code-mixed and romanized questions, the hands-free follow-up query, unsupported questions (also right after another service was discussed), safety intents, request validation, and transcription errors (model unavailable, wrong file type, oversize upload, undecodable audio). Tests run with Whisper disabled, so they need no model download.
 
-Frontend: `cd frontend && npm run build` type-checks and builds.
+Frontend: `cd frontend && npm test` runs the on-device text helpers' tests (Telugu and Hindi transliteration, digit extraction, spoken yes/no in three languages) with Node's built-in runner, and `npm run build` type-checks and builds.
 
 ## 11. Deploying to Vercel
 

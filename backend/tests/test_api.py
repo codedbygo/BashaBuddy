@@ -91,6 +91,28 @@ def test_unrelated_service_after_context_is_not_answered_with_old_scheme():
     assert chat("దీనికి ఎలా దరఖాస్తు చేయాలి?", "te", last="ration-card")["scheme"]["id"] == "ration-card"
 
 
+def test_code_mixed_and_romanized_questions():
+    cases = [
+        ("ration card ke liye kya kya chahiye?", "hi", "documents", "ration-card"),
+        ("raitu scheme gurinchi cheppandi", "te", "scheme_info", "pm-kisan"),
+        ("income certificate ki patralu enti?", "te", "documents", "income-certificate"),
+        ("pension ki arhata enti", "te", "eligibility", "old-age-pension"),
+        ("scholarship ke liye kaise apply kare", "hi", "application_steps", "national-scholarship"),
+    ]
+    for q, lang, intent, scheme in cases:
+        res = chat(q, lang)
+        assert (res["intent"], res["scheme"]["id"]) == (intent, scheme), q
+
+
+def test_follow_up_query_is_a_ready_question():
+    # Hands-free mode sends follow_up_query when the user answers "yes" to follow_up.
+    res = chat("Tell me about ration cards")
+    assert res["follow_up_query"] == "Who is eligible for Ration card?"
+    nxt = chat(res["follow_up_query"])
+    assert nxt["intent"] == "eligibility" and nxt["scheme"]["id"] == "ration-card"
+    assert chat("How do I get a passport?")["follow_up_query"] is None
+
+
 def test_telugu_and_hindi():
     res = chat("స్కాలర్‌షిప్ కోసం ఏ పత్రాలు కావాలి?", "te")
     assert res["intent"] == "documents" and res["scheme"]["id"] == "national-scholarship"

@@ -2,7 +2,7 @@
   {
     "id": "national-scholarship",
     "category": "scholarship",
-    "keywords": ["scholarship", "scholarships", "nsp", "chatravritti", "vidyarthi", "fee reimbursement", "छात्रवृत्ति", "स्कॉलरशिप", "वजीफा", "స్కాలర్‌షిప్", "స్కాలర్షిప్", "ఉపకార వేతనం", "ఉపకారవేతనం"],
+    "keywords": ["scholarship", "scholarships", "nsp", "chatravritti", "vidyarthi", "fee reimbursement", "छात्रवृत्ति", "स्कॉलरशिप", "वजीफा", "స్కాలర్‌షిప్", "స్కాలర్షిప్", "ఉపకార వేతనం", "ఉపకారవేతనం", "chhatravritti", "chatravruthi"],
     "official_source": "https://scholarships.gov.in",
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -32,7 +32,7 @@
   {
     "id": "income-certificate",
     "category": "certificate",
-    "keywords": ["income certificate", "income", "aay praman", "aay", "आय प्रमाण", "आय", "इनकम", "ఆదాయ ధృవీకరణ", "ఆదాయ", "ఇన్‌కమ్", "ఇన్కమ్"],
+    "keywords": ["income certificate", "income", "aay praman", "aay", "आय प्रमाण", "आय", "इनकम", "ఆదాయ ధృవీకరణ", "ఆదాయ", "ఇన్‌కమ్", "ఇన్కమ్", "aadayam", "adayam"],
     "official_source": null,
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -62,7 +62,7 @@
   {
     "id": "caste-certificate",
     "category": "certificate",
-    "keywords": ["caste certificate", "caste", "community certificate", "jati", "sc certificate", "st certificate", "obc", "bc certificate", "जाति प्रमाण", "जाति", "కుల ధృవీకరణ", "కుల", "క్యాస్ట్"],
+    "keywords": ["caste certificate", "caste", "community certificate", "jati", "sc certificate", "st certificate", "obc", "bc certificate", "जाति प्रमाण", "जाति", "కుల ధృవీకరణ", "కుల", "క్యాస్ట్", "kula"],
     "official_source": null,
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -122,7 +122,7 @@
   {
     "id": "pm-kisan",
     "category": "farmer",
-    "keywords": ["farmer", "farmers", "kisan", "pm kisan", "pm-kisan", "agriculture", "farming", "kheti", "किसान", "खेती", "कृषि", "రైతు", "రైతులు", "కిసాన్", "వ్యవసాయ", "వ్యవసాయం"],
+    "keywords": ["farmer", "farmers", "kisan", "pm kisan", "pm-kisan", "agriculture", "farming", "kheti", "किसान", "खेती", "कृषि", "రైతు", "రైతులు", "కిసాన్", "వ్యవసాయ", "వ్యవసాయం", "raitu", "rythu", "raithu", "kisaan"],
     "official_source": null,
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -152,7 +152,7 @@
   {
     "id": "old-age-pension",
     "category": "pension",
-    "keywords": ["pension", "old age", "senior citizen", "elderly", "widow", "disability pension", "nsap", "पेंशन", "वृद्धावस्था", "बुज़ुर्ग", "बुजुर्ग", "विधवा", "పింఛన్", "పింఛను", "పెన్షన్", "వృద్ధాప్య", "వృద్ధులు", "వితంతు"],
+    "keywords": ["pension", "old age", "senior citizen", "elderly", "widow", "disability pension", "nsap", "पेंशन", "वृद्धावस्था", "बुज़ुर्ग", "बुजुर्ग", "विधवा", "పింఛన్", "పింఛను", "పెన్షన్", "వృద్ధాప్య", "వృద్ధులు", "వితంతు", "pinchan", "vruddhapya"],
     "official_source": null,
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -182,7 +182,7 @@
   {
     "id": "pmmvy-maternity",
     "category": "women",
-    "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "mother", "women", "woman", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "महिला", "महिलाओं", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మహిళ", "మహిళలు", "మాతృ వందన", "ప్రసూతి", "తల్లి"],
+    "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "mother", "women", "woman", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "महिला", "महिलाओं", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మహిళ", "మహిళలు", "మాతృ వందన", "ప్రసూతి", "తల్లి", "garbhini", "mahila"],
     "official_source": "https://pmmvy.wcd.gov.in",
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -212,7 +212,7 @@
   {
     "id": "residence-certificate",
     "category": "student-services",
-    "keywords": ["residence certificate", "residence", "domicile", "nativity", "niwas", "local certificate", "निवास प्रमाण", "निवास", "मूल निवास", "నివాస ధృవీకరణ", "నివాస", "నేటివిటీ", "స్థానికత"],
+    "keywords": ["residence certificate", "residence", "domicile", "nativity", "niwas", "local certificate", "निवास प्रमाण", "निवास", "मूल निवास", "నివాస ధృవీకరణ", "నివాస", "నేటివిటీ", "స్థానికత", "nivasa"],
     "official_source": null,
     "verification_status": "demo_unverified",
     "last_verified": null,

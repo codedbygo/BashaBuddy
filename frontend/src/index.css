@@ -26,3 +26,9 @@ body { min-height: 100dvh; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Counter kit printing: print only the sheet, across as many pages as it needs. */
+@media print {
+  #root:has(~ .print-root) { display: none; }
+  .print-root { position: static !important; overflow: visible !important; background: #fff !important; }
+}

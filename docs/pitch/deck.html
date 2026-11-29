@@ -127,6 +127,31 @@
   <div class="foot"><span>BhashaBuddy</span><span>5</span></div>
 </section>
 
+<!-- 5b. Beyond Q&A -->
+<section class="slide">
+  <div class="kicker">Beyond question and answer</div>
+  <h2>Three moments nobody else designs for.</h2>
+  <div class="cols3">
+    <div class="card">
+      <span class="tag">Before: can't read the screen</span>
+      <h3 style="margin-top:12px">Voice-only mode</h3>
+      <p>One big button. The app reads the question back ("You asked about scholarship documents. Right?"), the user says <b>అవును</b> or <b>नहीं</b>, hears the answer, then hears "Shall I tell you how to apply?". Nothing has to be read.</p>
+    </div>
+    <div class="card">
+      <span class="tag">At the counter: the language gap</span>
+      <h3 style="margin-top:12px">Show the officer</h3>
+      <p>One tap turns the answer into a sheet in the user's language and English, with the documents they have ticked. Hand over the phone, print it, or send it to family on WhatsApp.</p>
+    </div>
+    <div class="card">
+      <span class="tag">The form: written in English</span>
+      <h3 style="margin-top:12px">Fill the form by voice</h3>
+      <p>Say your name and address in Telugu or Hindi; get an English draft to copy onto the official form ("లక్ష్మి దేవి" becomes "Lakshmi Devi"). It stays on the phone and never asks for Aadhaar.</p>
+    </div>
+  </div>
+  <p style="margin-top:24px;font-size:20px"><b>And it understands how people really talk:</b> "income certificate ki documents enti?" and "ration card ke liye kya kya chahiye?" just work.</p>
+  <div class="foot"><span>BhashaBuddy</span><span>6</span></div>
+</section>
+
 <!-- 6. Alternatives -->
 <section class="slide">
   <div class="kicker">Why existing options fall short</div>
@@ -139,7 +164,7 @@
     <tr class="us"><td>BhashaBuddy</td><td>Voice-first in the user's language, answers like a helpful counter clerk</td><td>Grounded only in sourced data, every answer labelled, says "I don't know" for anything it cannot verify, never asks for OTPs.</td></tr>
   </table>
   <p class="muted" style="margin-top:20px;font-size:19px">We see official portals as our source of truth, not our competitor: BhashaBuddy is the spoken front door to them.</p>
-  <div class="foot"><span>BhashaBuddy</span><span>6</span></div>
+  <div class="foot"><span>BhashaBuddy</span><span>7</span></div>
 </section>
 
 <!-- 7. Trust -->
@@ -158,7 +183,7 @@
       <li><b>No accounts, no stored recordings, no personal data.</b> Emergencies are pointed to 112.</li>
     </ul>
   </div>
-  <div class="foot"><span>BhashaBuddy</span><span>7</span></div>
+  <div class="foot"><span>BhashaBuddy</span><span>8</span></div>
 </section>
 
 <!-- 8. Built today -->
@@ -166,12 +191,12 @@
   <div class="kicker">What we built</div>
   <h2>Not a mockup. A working product judges can open, run and break.</h2>
   <div class="cols3">
-    <div class="card"><h3>Working today</h3><ul><li>9 services: scholarships, income, caste, residence certificates, ration card, PM-KISAN, pensions, maternity support, Aadhaar</li><li>Telugu, Hindi and English end to end</li><li>Voice in, transcript check, voice out</li></ul></div>
-    <div class="card"><h3>Engineered to hold up</h3><ul><li>Automated tests: intents, safety, data honesty, input validation, transcription failures</li><li>Graceful failure: mic denied, no voice on device, server unreachable</li><li>Zero paid APIs, zero secret keys</li></ul></div>
+    <div class="card"><h3>Working today</h3><ul><li>9 services in Telugu, Hindi and English, including code-mixed speech</li><li>Voice-only mode with spoken yes/no confirmation</li><li>Counter sheet and voice-filled English form draft, printable or shared</li></ul></div>
+    <div class="card"><h3>Engineered to hold up</h3><ul><li>Automated tests: intents, code-mixed speech, safety, data honesty, transliteration, spoken yes/no, validation, transcription failures</li><li>Graceful failure: mic denied, no voice on device, server unreachable</li><li>Zero paid APIs, zero secret keys</li></ul></div>
     <div class="card"><h3>Easy to verify</h3><ul><li>Live on Vercel</li><li><code>docker compose up</code> runs everything, including open-source Faster-Whisper speech recognition</li><li>Open source on GitHub</li></ul></div>
   </div>
   <p class="muted" style="margin-top:22px;font-size:19px"><span class="tag" style="background:#fdf1e2;color:#7a4510">Honest limit</span> &nbsp;Today's scheme data is demo content written for the prototype. Verifying it is step one of our launch plan.</p>
-  <div class="foot"><span>BhashaBuddy</span><span>8</span></div>
+  <div class="foot"><span>BhashaBuddy</span><span>9</span></div>
 </section>
 
 <!-- 9. Dependencies and risks -->
@@ -186,7 +211,7 @@
     <tr><td>Reach</td><td>The least connected users may not open a web app.</td><td>Pilot with assisted access at service centres and colleges; then WhatsApp and phone (IVR) channels.</td></tr>
     <tr><td>Cost</td><td>Hosting speech models costs money at scale.</td><td>Rule-based answers are nearly free; voice runs in the browser or on one small server.</td></tr>
   </table>
-  <div class="foot"><span>BhashaBuddy</span><span>9</span></div>
+  <div class="foot"><span>BhashaBuddy</span><span>10</span></div>
 </section>
 
 <!-- 10. Launch plan -->
@@ -199,7 +224,7 @@
     <div class="card"><span class="tag">Months 4 to 9</span><h3 style="margin-top:10px">Scale</h3><ul><li>More Indian languages and states</li><li>WhatsApp and phone access for basic phones</li><li>State department partnership to keep data current</li></ul></div>
   </div>
   <p style="margin-top:22px;font-size:20px"><b>Success metric:</b> the share of users who reach the counter with every document on their first visit. Supporting signals: questions answered, "not helpful" rate, and repeat use.</p>
-  <div class="foot"><span>BhashaBuddy</span><span>10</span></div>
+  <div class="foot"><span>BhashaBuddy</span><span>11</span></div>
 </section>
 
 <!-- 11. Close -->
@@ -211,8 +236,8 @@
     <li>Open-source speech recognition now runs on a laptop, and every Android phone ships with speech built in. The cost of a voice-first public service has collapsed.</li>
     <li>What is missing is a trustworthy layer between a spoken question and official information. That is BhashaBuddy.</li>
   </ul>
-  <p style="margin-top:26px;font-size:22px"><b style="color:#fff">Try it:</b> open bhashabuddy-xi.vercel.app, choose తెలుగు, tap the mic, ask about scholarships, then ask "ఏ పత్రాలు కావాలి?"</p>
-  <div class="foot"><span>Demo information. Verify details through official government sources before applying.</span><span>11</span></div>
+  <p style="margin-top:26px;font-size:22px"><b style="color:#fff">Try it:</b> open bhashabuddy-xi.vercel.app, choose తెలుగు, ask about the income certificate, then tap <b style="color:#fff">Show officer</b> and <b style="color:#fff">Fill form by voice</b>. Or open <b style="color:#fff">Voice-only mode</b> and never read a word.</p>
+  <div class="foot"><span>Demo information. Verify details through official government sources before applying.</span><span>12</span></div>
 </section>
 
 </body>

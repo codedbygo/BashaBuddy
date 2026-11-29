@@ -12,8 +12,19 @@ export interface ChatResponse {
   scheme: { id: string; name: string; category: string; official_source: string | null; verification_status: string } | null;
   verification_status: string | null;
   follow_up: string | null;
+  /** The question to send when the user answers "yes" to follow_up. */
+  follow_up_query: string | null;
   suggestions: string[];
   disclaimer: string;
+}
+
+export interface SchemeDetail {
+  id: string;
+  name: string;
+  description: string;
+  required_documents: string[];
+  application_steps: string[];
+  official_source: string | null;
 }
 
 export class ApiError extends Error {
@@ -42,6 +53,11 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 70_0
 
 export const api = {
   health: () => request<{ status: string; speech_to_text: SttStatus }>("/health", {}, 15_000),
+  scheme: async (id: string, language: Lang) => {
+    const s = await request<SchemeDetail>(`/api/schemes/${encodeURIComponent(id)}?language=${language}`);
+    if (typeof s?.name !== "string" || !Array.isArray(s.required_documents)) throw new ApiError("", 500);
+    return s;
+  },
   chat: (message: string, language: Lang, lastSchemeId?: string) =>
     request<ChatResponse>("/api/chat", {
       method: "POST",
