@@ -366,7 +366,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t
     offline: { text: t.offline, cls: "bg-red-50 text-red-800 ring-red-200", dot: "bg-red-500" },
   }[server];
   return (
-    <header className="sticky top-0 z-20 border-b border-black/5 bg-cream/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-black/5 bg-cream/70 backdrop-blur-xl">
       <div className="mx-auto max-w-2xl space-y-3 px-4 py-3">
         <div className="flex items-center gap-3">
           <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />
@@ -408,13 +408,14 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
   return (
     <div className="animate-rise">
       <section className="pb-6 pt-8 text-center">
-        <h2 className="text-balance text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{t.headline}</h2>
+        <h2 className="text-balance font-display text-4xl font-bold leading-[1.1] sm:text-5xl">{t.headline}</h2>
         <p className="mx-auto mt-3 max-w-md text-pretty text-muted">{t.subtitle}</p>
 
         <div className="mt-8 flex flex-col items-center gap-3">
           <button onClick={onMic} disabled={disabled || (!voiceAvailable && !speaking && !recording)}
             aria-label={recording ? t.stop : t.tapToSpeak}
-            className={`grid size-28 place-items-center rounded-full text-white shadow-lg transition active:scale-95 disabled:bg-black/20 disabled:shadow-none ${recording ? "animate-ring bg-red-600" : "bg-brand hover:bg-brand-dark"}`}>
+            className={`relative grid size-28 place-items-center rounded-full text-white transition active:scale-95 disabled:bg-none disabled:bg-black/20 disabled:shadow-none ${recording ? "animate-ring bg-red-600" : "bg-linear-to-br from-brand-bright to-brand-dark shadow-glow hover:brightness-110"}`}>
+            {!recording && !disabled && voiceAvailable && <span aria-hidden className="animate-halo absolute -inset-3 -z-10 rounded-full bg-brand/25" />}
             {phase === "transcribing" ? <Loader2 className="size-11 animate-spin" /> : recording || speaking ? <Square className="size-9 fill-current" /> : voiceAvailable ? <Mic className="size-12" strokeWidth={1.75} /> : <MicOff className="size-11" />}
           </button>
           <p className="font-semibold text-brand">{recording ? t.listening : phase === "transcribing" ? t.transcribing : voiceAvailable ? t.tapToSpeak : t.voiceOff}</p>
@@ -432,7 +433,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
         </div>
       </section>
 
-      <button onClick={onFinder} className="mb-6 flex w-full items-center gap-4 rounded-3xl bg-saffron p-4 text-left text-white shadow-md transition hover:brightness-95">
+      <button onClick={onFinder} className="mb-6 flex w-full items-center gap-4 rounded-3xl bg-linear-to-br from-saffron to-saffron-deep p-4 text-left text-white shadow-glow-saffron transition hover:-translate-y-0.5 hover:brightness-105">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Sparkles className="size-7" aria-hidden /></span>
         <span className="min-w-0">
           <span className="block text-lg font-bold leading-snug">{t.efTitle}</span>
@@ -445,7 +446,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {TOPICS.map(({ key, icon: Icon }) => (
             <button key={key} onClick={() => onAsk(t.topicQuestions[key])}
-              className="group flex min-h-20 flex-col items-start gap-2 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand/30">
+              className="group flex min-h-20 flex-col items-start gap-2 rounded-2xl bg-white/90 p-3.5 text-left shadow-card ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:ring-brand/30">
               <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon className="size-5" aria-hidden /></span>
               <span className="text-[15px] font-medium leading-snug">{t.topics[key]}</span>
             </button>
@@ -453,7 +454,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
         </div>
       </section>
 
-      <section className="mt-6 rounded-3xl bg-white p-5 ring-1 ring-black/5">
+      <section className="mt-6 rounded-3xl bg-white/90 p-5 shadow-card ring-1 ring-black/5">
         <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-brand" aria-hidden />{t.trustTitle}</h3>
         <ul className="mt-3 space-y-2.5 text-sm text-muted">
           {[{ i: Lock, s: t.trust1 }, { i: MicOff, s: t.trust2 }, { i: Info, s: t.trust3 }].map(({ i: I, s }) => (
@@ -480,7 +481,7 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
     } catch { /* clipboard blocked: nothing useful to do */ }
   };
   return (
-    <article className="animate-rise max-w-[95%] rounded-3xl rounded-bl-md bg-white p-4 shadow-sm ring-1 ring-black/5 sm:p-5" lang={data.language}>
+    <article className="animate-rise max-w-[95%] rounded-3xl rounded-bl-md bg-white p-4 shadow-card ring-1 ring-black/5 sm:p-5" lang={data.language}>
       {data.scheme && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{data.scheme.name}</span>
@@ -507,7 +508,7 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
         </div>
       )}
       {data.intent === "find_schemes" && (
-        <button onClick={onFinder} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-3 py-2 font-semibold text-white hover:brightness-95">
+        <button onClick={onFinder} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-br from-saffron to-saffron-deep px-3 py-2 font-semibold text-white shadow-glow-saffron hover:brightness-105">
           <Sparkles className="size-5 shrink-0" aria-hidden />{t.efTitle}
         </button>
       )}
@@ -557,7 +558,7 @@ function IconAction({ onClick, label, children }: { onClick: () => void; label: 
 
 function Dock({ children }: { children: ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-black/5 bg-white/95 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur">
+    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-black/5 bg-white/80 backdrop-blur-xl pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_24px_-12px_rgb(0_0_0/0.15)] backdrop-blur">
       <div className="mx-auto max-w-2xl px-4">{children}</div>
     </div>
   );

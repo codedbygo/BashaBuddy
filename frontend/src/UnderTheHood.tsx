@@ -34,14 +34,14 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Under the hood" className="fixed inset-0 z-50 overflow-y-auto bg-cream" lang="en">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
         <p className="flex items-center gap-2 font-semibold"><Sparkles className="size-5 text-brand" aria-hidden />Under the hood</p>
         <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-6 p-4 pb-16">
         <section>
-          <h2 className="text-2xl font-bold leading-tight">No LLM. Every answer can be traced to a line of data.</h2>
+          <h2 className="font-display text-3xl font-bold leading-tight">No LLM. Every answer can be traced to a line of data.</h2>
           <p className="mt-2 text-muted">A wrong eligibility rule costs a family a day's wages, so BhashaBuddy only answers from its dataset and says "I don't know" otherwise.</p>
         </section>
 
@@ -59,7 +59,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
         )}
 
         {stats && (
-          <section aria-label="Accuracy by language" className="rounded-3xl bg-white p-5 ring-1 ring-black/5">
+          <section aria-label="Accuracy by language" className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
             <h3 className="font-semibold">Accuracy by language</h3>
             <ul className="mt-3 space-y-3">
               {Object.entries(stats.accuracy.by_language).map(([lang, { correct, total }]) => (
@@ -78,7 +78,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
           <ol className="space-y-2">
             {steps.map(({ icon: Icon, title, body, chain, now }, i) => (
               <li key={title}>
-                <div className="rounded-3xl bg-white p-4 ring-1 ring-black/5">
+                <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5">
                   <p className="flex items-center gap-2 font-semibold"><span className="grid size-8 place-items-center rounded-xl bg-brand-soft text-brand"><Icon className="size-4" aria-hidden /></span>{title}</p>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{body}</p>
                   {chain && (
@@ -99,7 +99,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
           </ol>
         </section>
 
-        <section className="rounded-3xl bg-white p-5 ring-1 ring-black/5">
+        <section className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
           <h3 className="flex items-center gap-2 font-semibold"><Lock className="size-4 text-brand" aria-hidden />Privacy</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
             <li>No accounts, no stored conversations. Audio is processed in memory and discarded.</li>
@@ -115,8 +115,8 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
 
 function Tile({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-3xl bg-white p-4 ring-1 ring-black/5">
-      <p className="text-3xl font-bold tabular-nums text-brand">{value}</p>
+    <div className="rounded-3xl bg-white p-4 shadow-card ring-1 ring-black/5">
+      <p className="font-display text-3xl font-bold tabular-nums text-brand">{value}</p>
       <p className="mt-1 text-xs leading-snug text-muted">{label}</p>
     </div>
   );

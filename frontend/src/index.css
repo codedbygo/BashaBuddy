@@ -1,7 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Noto Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: "Fraunces", "Noto Serif Telugu", "Noto Serif Devanagari", Georgia, serif;
   --color-cream: #fbf8f3;
   --color-sand: #f3ece1;
   --color-ink: #1d2a2a;
@@ -11,14 +12,38 @@
   --color-brand-soft: #e3f0ee;
   --color-saffron: #e8871e;
   --color-saffron-soft: #fdf1e2;
+  --color-saffron-deep: #c8650d;
+  --color-brand-bright: #14807c;
 }
 
-html { background: var(--color-cream); color: var(--color-ink); -webkit-tap-highlight-color: transparent; }
+/* Soft layered depth for cards, and a coloured glow for primary actions. */
+@utility shadow-card {
+  box-shadow: 0 1px 2px rgb(29 42 42 / 0.04), 0 12px 32px -16px rgb(15 92 90 / 0.22);
+}
+@utility shadow-glow {
+  box-shadow: 0 10px 30px -8px rgb(15 92 90 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.18);
+}
+@utility shadow-glow-saffron {
+  box-shadow: 0 10px 28px -10px rgb(200 101 13 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+html {
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(1100px 520px at 0% -8%, rgb(15 92 90 / 0.10), transparent 60%),
+    radial-gradient(900px 480px at 105% -4%, rgb(232 135 30 / 0.10), transparent 55%),
+    var(--color-cream);
+  background-attachment: fixed;
+}
+h1, h2 { letter-spacing: -0.015em; }
 body { min-height: 100dvh; }
 :focus-visible { outline: 3px solid var(--color-saffron); outline-offset: 2px; }
 
 @keyframes bar { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 @keyframes ring { 0% { box-shadow: 0 0 0 0 rgb(220 38 38 / 0.45); } 100% { box-shadow: 0 0 0 22px rgb(220 38 38 / 0); } }
+@keyframes halo { 0%, 100% { transform: scale(1); opacity: 0.55; } 50% { transform: scale(1.12); opacity: 0.2; } }
+.animate-halo { animation: halo 2.8s ease-in-out infinite; }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-ring { animation: ring 1.4s ease-out infinite; }
 .animate-rise { animation: rise 0.25s ease-out both; }

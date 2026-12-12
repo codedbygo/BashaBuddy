@@ -156,7 +156,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
 
   return (
     <div role="dialog" aria-modal="true" aria-label={t.efTitle} lang={lang} className="fixed inset-0 z-40 overflow-y-auto bg-cream">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
         <p className="font-semibold">{t.efTitle}</p>
         <button onClick={() => { stop(); onClose(); }} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
       </div>
@@ -165,7 +165,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
         {result ? (
           <section aria-labelledby="ef-results" className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="ef-results" className="text-2xl font-bold">{t.efResultsTitle}</h2>
+              <h2 id="ef-results" className="font-display text-2xl font-bold">{t.efResultsTitle}</h2>
               <div className="flex gap-2">
                 <button onClick={() => (busy === "speaking" ? stop() : say(summary(result), begin()))} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand">
                   {busy === "speaking" ? <Square className="size-3.5 fill-current" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}{busy === "speaking" ? t.stopListening : t.listen}
@@ -175,7 +175,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
             </div>
             <p className="text-muted" role="status">{result.message}</p>
             {result.matches.map((m) => (
-              <article key={m.scheme_id} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+              <article key={m.scheme_id} className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="text-lg font-bold leading-snug">{m.name}</h3>
                   <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${m.status === "likely" ? "bg-brand text-white" : "bg-saffron-soft text-[#7a4510]"}`}>
@@ -221,15 +221,15 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
           <section className="space-y-5 pt-2">
             <p className="text-sm text-muted">{t.efHint}</p>
             {!voiceOn && voiceAvailable && Object.keys(answers).length === 0 && (
-              <button onClick={startVoice} className="flex w-full items-center gap-3 rounded-2xl bg-brand p-4 text-left text-white shadow-sm hover:bg-brand-dark">
+              <button onClick={startVoice} className="flex w-full items-center gap-3 rounded-2xl bg-linear-to-br from-brand-bright to-brand-dark p-4 text-left text-white shadow-glow hover:brightness-110">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15"><Mic className="size-6" aria-hidden /></span>
                 <span className="text-lg font-semibold">{t.efStart}</span>
               </button>
             )}
 
-            <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5">
+            <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
               <p className="text-sm font-semibold text-muted">{t.efStep.replace("{n}", String(qs.indexOf(key) + 1)).replace("{total}", String(qs.length))}</p>
-              <h2 className="mt-1 text-2xl font-bold leading-snug" aria-live="polite">{t.efQ[key]}</h2>
+              <h2 className="mt-1 font-display text-2xl font-bold leading-snug" aria-live="polite">{t.efQ[key]}</h2>
 
               {key === "age" ? (
                 <form onSubmit={(e) => { e.preventDefault(); if (age !== null) answer("age", age); }} className="mt-4 flex gap-2">

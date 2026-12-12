@@ -110,7 +110,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
 
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={t.kitTitle} className="print-root fixed inset-0 z-50 overflow-y-auto bg-sand">
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/95 px-4 py-3 backdrop-blur print:hidden">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl print:hidden">
         <p className="font-semibold">{t.kitTitle}</p>
         <div className="flex items-center gap-2">
           <button onClick={() => window.print()} disabled={!schemes} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand disabled:opacity-40"><Printer className="size-4" aria-hidden />{t.print}</button>
@@ -127,10 +127,10 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
         ) : (
           <>
             {/* The sheet: this is what the officer reads and what gets printed. */}
-            <article className="printable rounded-3xl bg-white p-6 shadow-sm ring-1 ring-black/5 print:rounded-none print:shadow-none print:ring-0">
+            <article className="printable rounded-3xl bg-white p-6 shadow-card ring-1 ring-black/5 print:rounded-none print:shadow-none print:ring-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">BhashaBuddy · {en.kitTitle}{lang !== "en" && ` · ${t.kitTitle}`}</p>
               <p className="mt-4 text-sm text-muted">{en.kitWant}{lang !== "en" && ` / ${t.kitWant}`}</p>
-              <h2 className="text-3xl font-bold leading-tight">{schemes.en.name}</h2>
+              <h2 className="font-display text-3xl font-bold leading-tight">{schemes.en.name}</h2>
               {lang !== "en" && <p className="mt-1 text-2xl font-semibold text-brand" lang={lang}>{schemes.local.name}</p>}
 
               <h3 className="mt-6 font-semibold">{en.kitDocs}{lang !== "en" && <span className="font-normal text-muted"> / {t.kitDocs}</span>}</h3>
@@ -177,7 +177,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
             </article>
 
             {/* Form helper: inputs are not printed; the draft above is. */}
-            <section ref={formRef} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-black/5 print:hidden" aria-labelledby="form-title">
+            <section ref={formRef} className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5 print:hidden" aria-labelledby="form-title">
               <h3 id="form-title" className="text-lg font-bold">{t.formTitle}</h3>
               <p className="mt-1 text-sm text-muted">{t.formIntro}</p>
               <p className="mt-2 rounded-2xl bg-saffron-soft px-3 py-2 text-sm text-[#7a4510]">{t.formPrivacy}</p>
