@@ -660,6 +660,20 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
           </a>
         </p>
       )}
+      {data.scheme?.state_portals && (
+        <div className="mt-2 text-sm">
+          <p className="font-medium text-muted">{data.scheme.state_portals.label}</p>
+          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            {data.scheme.state_portals.links.map((p) => (
+              <li key={p.url}>
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-2">
+                  {p.state} <ExternalLink className="size-3.5" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {data.scheme && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={() => onKit(false)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">

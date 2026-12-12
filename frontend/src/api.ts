@@ -9,7 +9,7 @@ export interface ChatResponse {
   answer: string;
   intent: string;
   language: Lang;
-  scheme: { id: string; name: string; category: string; official_source: string | null; verification_status: string; last_verified?: string | null } | null;
+  scheme: { id: string; name: string; category: string; official_source: string | null; verification_status: string; last_verified?: string | null; state_portals?: { label: string; links: { state: string; url: string }[] } | null } | null;
   verification_status: string | null;
   follow_up: string | null;
   /** The question to send when the user answers "yes" to follow_up. */

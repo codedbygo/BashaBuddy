@@ -6,8 +6,8 @@
     "category": "scholarship",
     "keywords": ["scholarship", "scholarships", "nsp", "chatravritti", "vidyarthi", "fee reimbursement", "छात्रवृत्ति", "स्कॉलरशिप", "वजीफा", "స్కాలర్‌షిప్", "స్కాలర్షిప్", "ఉపకార వేతనం", "ఉపకారవేతనం", "chhatravritti", "chatravruthi"],
     "official_source": "https://scholarships.gov.in",
-    "verification_status": "demo_unverified",
-    "last_verified": null,
+    "verification_status": "sourced",
+    "last_verified": "2026-12-12",
     "name": {"en": "Student scholarships (National Scholarship Portal)", "hi": "छात्रवृत्ति (राष्ट्रीय छात्रवृत्ति पोर्टल)", "te": "విద్యార్థి స్కాలర్‌షిప్‌లు (నేషనల్ స్కాలర్‌షిప్ పోర్టల్)"},
     "description": {
       "en": "Central and state scholarship schemes for school and college students are listed on the National Scholarship Portal. Each scheme has its own rules.",
@@ -26,9 +26,9 @@
       "te": ["ఆధార్ కార్డు", "గత తరగతి మార్కుల మెమో", "విద్యార్థి పేరు మీద బ్యాంక్ ఖాతా వివరాలు", "పథకం అడిగితే ఆదాయ ధృవీకరణ పత్రం మరియు కుల ధృవీకరణ పత్రం"]
     },
     "application_steps": {
-      "en": ["Open the National Scholarship Portal", "Register as a student with your mobile number", "Pick the scheme that matches your course", "Fill the form and upload documents", "Your school or college verifies the application"],
-      "hi": ["राष्ट्रीय छात्रवृत्ति पोर्टल खोलें", "अपने मोबाइल नंबर से छात्र के रूप में पंजीकरण करें", "अपने कोर्स से मेल खाती योजना चुनें", "फॉर्म भरें और दस्तावेज़ अपलोड करें", "आपका स्कूल या कॉलेज आवेदन की जाँच करता है"],
-      "te": ["నేషనల్ స్కాలర్‌షిప్ పోర్టల్ తెరవండి", "మీ మొబైల్ నంబర్‌తో విద్యార్థిగా నమోదు చేసుకోండి", "మీ కోర్సుకు సరిపోయే పథకాన్ని ఎంచుకోండి", "ఫారం నింపి పత్రాలు అప్‌లోడ్ చేయండి", "మీ పాఠశాల లేదా కళాశాల దరఖాస్తును తనిఖీ చేస్తుంది"]
+      "en": ["Open the National Scholarship Portal", "Get a One Time Registration (OTR) number using your Aadhaar", "Pick the scheme that matches your course", "Fill the form and upload documents", "Your school or college verifies the application"],
+      "hi": ["राष्ट्रीय छात्रवृत्ति पोर्टल खोलें", "अपने आधार से वन टाइम रजिस्ट्रेशन (OTR) नंबर बनाएँ", "अपने कोर्स से मेल खाती योजना चुनें", "फॉर्म भरें और दस्तावेज़ अपलोड करें", "आपका स्कूल या कॉलेज आवेदन की जाँच करता है"],
+      "te": ["నేషనల్ స్కాలర్‌షిప్ పోర్టల్ తెరవండి", "మీ ఆధార్‌తో వన్ టైమ్ రిజిస్ట్రేషన్ (OTR) నంబర్ తీసుకోండి", "మీ కోర్సుకు సరిపోయే పథకాన్ని ఎంచుకోండి", "ఫారం నింపి పత్రాలు అప్‌లోడ్ చేయండి", "మీ పాఠశాల లేదా కళాశాల దరఖాస్తును తనిఖీ చేస్తుంది"]
     }
   },
   {
@@ -36,6 +36,7 @@
     "category": "certificate",
     "keywords": ["income certificate", "income", "aay praman", "aay", "आय प्रमाण", "आय", "इनकम", "ఆదాయ ధృవీకరణ", "ఆదాయ", "ఇన్‌కమ్", "ఇన్కమ్", "aadayam", "adayam"],
     "official_source": null,
+    "state_portals": {"en": ["Andhra Pradesh: https://apseva.ap.gov.in", "Telangana: https://meeseva.telangana.gov.in", "Tamil Nadu: https://tnesevai.tn.gov.in", "Karnataka: https://nadakacheri.karnataka.gov.in", "Maharashtra: https://aaplesarkar.mahaonline.gov.in", "Kerala: https://edistrict.kerala.gov.in", "Uttar Pradesh: https://edistrict.up.gov.in", "Bihar: https://serviceonline.bihar.gov.in", "Madhya Pradesh: https://mpedistrict.gov.in", "Rajasthan: https://emitra.rajasthan.gov.in", "Delhi: https://edistrict.delhi.gov.in"], "te": ["ఆంధ్రప్రదేశ్: https://apseva.ap.gov.in", "తెలంగాణ: https://meeseva.telangana.gov.in"], "hi": ["उत्तर प्रदेश: https://edistrict.up.gov.in", "बिहार: https://serviceonline.bihar.gov.in", "मध्य प्रदेश: https://mpedistrict.gov.in", "राजस्थान: https://emitra.rajasthan.gov.in", "दिल्ली: https://edistrict.delhi.gov.in"], "ta": ["தமிழ்நாடு: https://tnesevai.tn.gov.in"], "kn": ["ಕರ್ನಾಟಕ: https://nadakacheri.karnataka.gov.in"], "mr": ["महाराष्ट्र: https://aaplesarkar.mahaonline.gov.in"], "ml": ["കേരളം: https://edistrict.kerala.gov.in"]},
     "verification_status": "demo_unverified",
     "last_verified": null,
     "name": {"en": "Income certificate", "hi": "आय प्रमाण पत्र", "te": "ఆదాయ ధృవీకరణ పత్రం"},
@@ -66,6 +67,7 @@
     "category": "certificate",
     "keywords": ["caste certificate", "caste", "community certificate", "jati", "sc certificate", "st certificate", "obc", "bc certificate", "जाति प्रमाण", "जाति", "కుల ధృవీకరణ", "కుల", "క్యాస్ట్", "kula"],
     "official_source": null,
+    "state_portals": {"en": ["Andhra Pradesh: https://apseva.ap.gov.in", "Telangana: https://meeseva.telangana.gov.in", "Tamil Nadu: https://tnesevai.tn.gov.in", "Karnataka: https://nadakacheri.karnataka.gov.in", "Maharashtra: https://aaplesarkar.mahaonline.gov.in", "Kerala: https://edistrict.kerala.gov.in", "Uttar Pradesh: https://edistrict.up.gov.in", "Bihar: https://serviceonline.bihar.gov.in", "Madhya Pradesh: https://mpedistrict.gov.in", "Rajasthan: https://emitra.rajasthan.gov.in", "Delhi: https://edistrict.delhi.gov.in"], "te": ["ఆంధ్రప్రదేశ్: https://apseva.ap.gov.in", "తెలంగాణ: https://meeseva.telangana.gov.in"], "hi": ["उत्तर प्रदेश: https://edistrict.up.gov.in", "बिहार: https://serviceonline.bihar.gov.in", "मध्य प्रदेश: https://mpedistrict.gov.in", "राजस्थान: https://emitra.rajasthan.gov.in", "दिल्ली: https://edistrict.delhi.gov.in"], "ta": ["தமிழ்நாடு: https://tnesevai.tn.gov.in"], "kn": ["ಕರ್ನಾಟಕ: https://nadakacheri.karnataka.gov.in"], "mr": ["महाराष्ट्र: https://aaplesarkar.mahaonline.gov.in"], "ml": ["കേരളം: https://edistrict.kerala.gov.in"]},
     "verification_status": "demo_unverified",
     "last_verified": null,
     "name": {"en": "Caste certificate", "hi": "जाति प्रमाण पत्र", "te": "కుల ధృవీకరణ పత్రం"},
@@ -98,6 +100,7 @@
     "category": "food-security",
     "keywords": ["ration card", "ration", "nfsa", "food card", "pds", "राशन कार्ड", "राशन", "రేషన్ కార్డు", "రేషన్", "రేషన్‌కార్డు"],
     "official_source": "https://nfsa.gov.in",
+    "state_portals": {"en": ["Andhra Pradesh: https://apseva.ap.gov.in", "Telangana: https://epds.telangana.gov.in", "Tamil Nadu: https://www.tnpds.gov.in", "Karnataka: https://ahara.karnataka.gov.in", "Maharashtra: https://rcms.mahafood.gov.in", "Uttar Pradesh: https://fcs.up.gov.in", "Rajasthan: https://food.rajasthan.gov.in"], "te": ["ఆంధ్రప్రదేశ్: https://apseva.ap.gov.in", "తెలంగాణ: https://epds.telangana.gov.in"], "hi": ["उत्तर प्रदेश: https://fcs.up.gov.in", "राजस्थान: https://food.rajasthan.gov.in"], "ta": ["தமிழ்நாடு: https://www.tnpds.gov.in"], "kn": ["ಕರ್ನಾಟಕ: https://ahara.karnataka.gov.in"], "mr": ["महाराष्ट्र: https://rcms.mahafood.gov.in"]},
     "verification_status": "demo_unverified",
     "last_verified": null,
     "name": {"en": "Ration card", "hi": "राशन कार्ड", "te": "రేషన్ కార్డు"},
@@ -224,6 +227,7 @@
     "category": "student-services",
     "keywords": ["residence certificate", "residence", "domicile", "nativity", "niwas", "local certificate", "निवास प्रमाण", "निवास", "मूल निवास", "నివాస ధృవీకరణ", "నివాస", "నేటివిటీ", "స్థానికత", "nivasa"],
     "official_source": null,
+    "state_portals": {"en": ["Andhra Pradesh: https://apseva.ap.gov.in", "Telangana: https://meeseva.telangana.gov.in", "Tamil Nadu: https://tnesevai.tn.gov.in", "Karnataka: https://nadakacheri.karnataka.gov.in", "Maharashtra: https://aaplesarkar.mahaonline.gov.in", "Kerala: https://edistrict.kerala.gov.in", "Uttar Pradesh: https://edistrict.up.gov.in", "Bihar: https://serviceonline.bihar.gov.in", "Madhya Pradesh: https://mpedistrict.gov.in", "Rajasthan: https://emitra.rajasthan.gov.in", "Delhi: https://edistrict.delhi.gov.in"], "te": ["ఆంధ్రప్రదేశ్: https://apseva.ap.gov.in", "తెలంగాణ: https://meeseva.telangana.gov.in"], "hi": ["उत्तर प्रदेश: https://edistrict.up.gov.in", "बिहार: https://serviceonline.bihar.gov.in", "मध्य प्रदेश: https://mpedistrict.gov.in", "राजस्थान: https://emitra.rajasthan.gov.in", "दिल्ली: https://edistrict.delhi.gov.in"], "ta": ["தமிழ்நாடு: https://tnesevai.tn.gov.in"], "kn": ["ಕರ್ನಾಟಕ: https://nadakacheri.karnataka.gov.in"], "mr": ["महाराष्ट्र: https://aaplesarkar.mahaonline.gov.in"], "ml": ["കേരളം: https://edistrict.kerala.gov.in"]},
     "verification_status": "demo_unverified",
     "last_verified": null,
     "name": {"en": "Residence (domicile) certificate", "hi": "निवास (मूल निवास) प्रमाण पत्र", "te": "నివాస (స్థానికత) ధృవీకరణ పత్రం"},
@@ -254,8 +258,8 @@
     "category": "identity",
     "keywords": ["aadhaar", "aadhar", "adhar", "uidai", "आधार", "ఆధార్"],
     "official_source": "https://uidai.gov.in",
-    "verification_status": "demo_unverified",
-    "last_verified": null,
+    "verification_status": "sourced",
+    "last_verified": "2026-12-12",
     "name": {"en": "Aadhaar enrolment and update", "hi": "आधार नामांकन और अपडेट", "te": "ఆధార్ నమోదు మరియు అప్‌డేట్"},
     "description": {
       "en": "Aadhaar is the 12-digit identity number issued by UIDAI. You can enrol for a new Aadhaar or update details like address, mobile number or photo.",
@@ -274,9 +278,9 @@
       "te": ["గుర్తింపు రుజువు", "చిరునామా రుజువు", "అంగీకరించే పత్రాల జాబితా యూఐడీఏఐ వెబ్‌సైట్‌లో ఉంది"]
     },
     "application_steps": {
-      "en": ["Visit an Aadhaar enrolment or update centre (UIDAI lists them)", "Fill the enrolment or update form", "Give your fingerprints, iris scan and photo", "Keep the acknowledgement slip to check the status on the UIDAI website"],
-      "hi": ["आधार नामांकन या अपडेट केंद्र पर जाएँ (सूची यूआईडीएआई पर है)", "नामांकन या अपडेट फॉर्म भरें", "उंगलियों के निशान, आँखों का स्कैन और फोटो दें", "यूआईडीएआई वेबसाइट पर स्थिति देखने के लिए पावती पर्ची रखें"],
-      "te": ["ఆధార్ నమోదు లేదా అప్‌డేట్ కేంద్రానికి వెళ్ళండి (జాబితా యూఐడీఏఐలో ఉంది)", "నమోదు లేదా అప్‌డేట్ ఫారం నింపండి", "వేలిముద్రలు, కనుపాప స్కాన్, ఫోటో ఇవ్వండి", "యూఐడీఏఐ వెబ్‌సైట్‌లో స్థితి చూడటానికి రసీదు స్లిప్ ఉంచుకోండి"]
+      "en": ["Visit an Aadhaar enrolment or update centre (UIDAI lists them)", "Fill the enrolment or update form", "Give your fingerprints, iris scan and photo", "Keep the acknowledgement slip to check the status on the UIDAI website", "If your mobile number is linked to Aadhaar, you can also update your address online at myaadhaar.uidai.gov.in"],
+      "hi": ["आधार नामांकन या अपडेट केंद्र पर जाएँ (सूची यूआईडीएआई पर है)", "नामांकन या अपडेट फॉर्म भरें", "उंगलियों के निशान, आँखों का स्कैन और फोटो दें", "यूआईडीएआई वेबसाइट पर स्थिति देखने के लिए पावती पर्ची रखें", "अगर आपका मोबाइल नंबर आधार से जुड़ा है, तो आप myaadhaar.uidai.gov.in पर ऑनलाइन भी पता बदल सकते हैं"],
+      "te": ["ఆధార్ నమోదు లేదా అప్‌డేట్ కేంద్రానికి వెళ్ళండి (జాబితా యూఐడీఏఐలో ఉంది)", "నమోదు లేదా అప్‌డేట్ ఫారం నింపండి", "వేలిముద్రలు, కనుపాప స్కాన్, ఫోటో ఇవ్వండి", "యూఐడీఏఐ వెబ్‌సైట్‌లో స్థితి చూడటానికి రసీదు స్లిప్ ఉంచుకోండి", "మీ మొబైల్ నంబర్ ఆధార్‌కు లింక్ అయి ఉంటే, myaadhaar.uidai.gov.in లో ఆన్‌లైన్‌లో కూడా చిరునామా మార్చుకోవచ్చు"]
     }
   },
   {

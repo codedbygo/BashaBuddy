@@ -53,3 +53,13 @@ def test_saying_the_language_switches_to_it():
 
 def test_a_place_name_does_not_switch_language():
     assert respond("ration card in Tamil Nadu", "en")["language"] == "en"
+
+
+def test_state_services_list_the_portals_of_states_that_speak_the_language():
+    def urls(q, lang):
+        return " ".join(x["url"] for x in assistant.respond(q, lang)["scheme"]["state_portals"]["links"])
+    ta = urls("வருமானச் சான்றிதழ் வாங்க என்ன ஆவணங்கள் வேண்டும்?", "ta")
+    hi = urls("राशन कार्ड बनवाने के लिए क्या क्या चाहिए?", "hi")
+    assert "tnesevai.tn.gov.in" in ta and "apseva" not in ta
+    assert "fcs.up.gov.in" in hi and "tnpds" not in hi
+    assert "state_portals" not in assistant.BY_ID["pm-kisan"]  # central schemes have one national source

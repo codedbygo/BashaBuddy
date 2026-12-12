@@ -104,6 +104,8 @@ T = {
         "te": "దయచేసి అధికారిక ప్రభుత్వ పోర్టల్‌లో ధృవీకరించుకోండి.",
     },
     "source": {"en": "Official source: {url}", "hi": "आधिकारिक स्रोत: {url}", "te": "అధికారిక మూలం: {url}"},
+    # State-run services: each language lists the portals of the states that speak it (schemes.json "state_portals").
+    "state_portals": {"en": "Apply online in your state", "hi": "अपने राज्य में ऑनलाइन आवेदन", "te": "మీ రాష్ట్రంలో ఆన్‌లైన్ దరఖాస్తు"},
     "h_docs": {"en": "Documents usually asked for {name}:", "hi": "{name} के लिए आमतौर पर माँगे जाने वाले दस्तावेज़:", "te": "{name} కోసం సాధారణంగా అడిగే పత్రాలు:"},
     "h_elig": {"en": "Who may be eligible for {name}:", "hi": "{name} के लिए कौन पात्र हो सकता है:", "te": "{name} కోసం ఎవరు అర్హులు కావచ్చు:"},
     "h_steps": {"en": "How to apply for {name}:", "hi": "{name} के लिए आवेदन कैसे करें:", "te": "{name} కోసం ఎలా దరఖాస్తు చేయాలి:"},
@@ -287,6 +289,14 @@ def _source_line(s: dict, lang: str) -> str:
     return T["source"][lang].format(url=url) if url else T["verify_portal"][lang]
 
 
+def _state_portals(s: dict, lang: str) -> dict | None:
+    """State-run services: the portals of the states that speak this language, shown as links under the answer."""
+    links = s.get("state_portals", {}).get(lang)
+    if not links:
+        return None
+    return {"label": T["state_portals"][lang], "links": [{"state": x.split(": ")[0], "url": x.split(": ")[1]} for x in links]}
+
+
 def _scheme_suggestions(s: dict, lang: str, skip: str) -> list[str]:
     name = s["name"][lang]
     keys = {"documents": "q_docs", "application_steps": "q_steps", "eligibility": "q_elig"}
@@ -360,7 +370,7 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     return base | {
         "intent": intent,
         "answer": f"{body}\n\n{_source_line(scheme, lang)}",
-        "scheme": summary | {"name": name},
+        "scheme": summary | {"name": name, "state_portals": _state_portals(scheme, lang)},
         "verification_status": scheme["verification_status"],
         "follow_up": follow,
         # The question to send when the user answers "yes" to follow_up (used by hands-free mode).
