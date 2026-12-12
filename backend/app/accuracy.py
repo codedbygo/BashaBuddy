@@ -1,6 +1,6 @@
 """Accuracy check: run every labelled question through the assistant and score it.
 
-Run: python -m accuracy.run          (from backend/)
+Run: python -m app.accuracy          (from backend/)
 A "confident mistake" is an answer about the wrong service, or about a service when we
 should have said "I don't know". Those cost a family a wasted trip, so the target is zero.
 """
@@ -9,9 +9,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from app import assistant
+from . import assistant
 
-DATA = Path(__file__).with_name("utterances.json")
+DATA = Path(__file__).resolve().parent.parent / "data" / "utterances.json"
 INFO = {"scheme_info", "certificate_info"}
 
 

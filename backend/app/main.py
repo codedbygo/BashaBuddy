@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
-from . import assistant, eligibility
+from . import accuracy, assistant, eligibility
 
 log = logging.getLogger("bhashabuddy")
 logging.basicConfig(level=logging.INFO)
@@ -108,6 +108,36 @@ def get_scheme(scheme_id: str, language: Lang = "en"):
     if scheme is None:
         raise HTTPException(404, "Scheme not found")
     return assistant.localize(scheme, language)
+
+
+@lru_cache(maxsize=1)
+def _accuracy() -> dict:
+    res = accuracy.evaluate()
+    return {"correct": res["correct"], "total": res["total"], "confident_mistakes": len(res["confident_mistakes"]),
+            "by_language": {lang: {"correct": ok, "total": n} for lang, (ok, n) in res["by_lang"].items()}}
+
+
+@app.get("/api/stats")
+def stats() -> dict:
+    """Numbers for the "under the hood" screen, computed live from the code and data that are running."""
+    return {
+        "schemes": len(assistant.SCHEMES),
+        "schemes_with_rules": sum(1 for s in assistant.SCHEMES if s.get("match")),
+        "languages": list(assistant.LANGS),
+        "question_types": [name for name, _ in assistant.QUESTION_INTENTS] + ["find_schemes"],
+        "safety_checks": [name for name, _ in assistant.SAFETY_INTENTS],
+        "accuracy": _accuracy(),
+        "read_aloud_server": _tts_available(),
+        "speech_to_text": stt["status"],
+    }
+
+
+def _tts_available() -> bool:
+    try:
+        import gtts  # noqa: F401
+    except ImportError:
+        return False
+    return True
 
 
 @app.post("/api/chat")

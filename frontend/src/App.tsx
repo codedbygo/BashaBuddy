@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { CounterKit } from "./CounterKit";
 import { EligibilityFinder } from "./EligibilityFinder";
+import { UnderTheHood } from "./UnderTheHood";
 import { HandsFree } from "./HandsFree";
 import { api, ApiError, type ChatResponse, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
@@ -43,6 +44,7 @@ export default function App() {
   const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean } | null>(null);
   // The finder stays open under the counter kit, so closing the kit returns to the results.
   const [finder, setFinder] = useState<{ voice: boolean } | null>(null);
+  const [hoodOpen, setHoodOpen] = useState(false);
   const speech = useSpeech();
   const endRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLTextAreaElement>(null);
@@ -233,7 +235,7 @@ export default function App() {
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} />
+          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -280,6 +282,7 @@ export default function App() {
             )}
             {notice && <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm text-muted" role="status"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{notice}</p>}
             <p className="pt-2 text-center text-xs leading-relaxed text-muted">{t.disclaimer}</p>
+            <p className="text-center"><button onClick={() => setHoodOpen(true)} className="text-xs font-medium text-brand underline underline-offset-2">{t.howItWorks}</button></p>
           </section>
         )}
         <div ref={endRef} />
@@ -341,6 +344,7 @@ export default function App() {
         )}
       </Dock>
 
+      {hoodOpen && <UnderTheHood voiceMode={voiceMode} onClose={() => setHoodOpen(false)} />}
       {finder && (
         <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
       )}
@@ -399,7 +403,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t
   );
 }
 
-function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void }) {
+function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -457,6 +461,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
           ))}
         </ul>
         <p className="mt-4 border-t border-black/5 pt-4 text-xs leading-relaxed text-muted">{t.disclaimer}</p>
+        <button onClick={onHood} className="mt-3 text-sm font-medium text-brand underline underline-offset-2">{t.howItWorks}</button>
       </section>
     </div>
   );

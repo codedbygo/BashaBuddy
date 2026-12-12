@@ -53,6 +53,17 @@ export interface EligibilityResult {
   disclaimer: string;
 }
 
+export interface Stats {
+  schemes: number;
+  schemes_with_rules: number;
+  languages: string[];
+  question_types: string[];
+  safety_checks: string[];
+  accuracy: { correct: number; total: number; confident_mistakes: number; by_language: Record<string, { correct: number; total: number }> };
+  read_aloud_server: boolean;
+  speech_to_text: SttStatus;
+}
+
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -90,6 +101,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, language, context: { last_scheme_id: lastSchemeId ?? null } }),
     }),
+  stats: () => request<Stats>("/api/stats", {}, 20_000),
   eligibility: async (profile: Partial<Profile>, language: Lang) => {
     const r = await request<EligibilityResult>("/api/eligibility", {
       method: "POST",
