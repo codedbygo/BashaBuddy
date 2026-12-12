@@ -63,3 +63,9 @@ def test_state_services_list_the_portals_of_states_that_speak_the_language():
     assert "tnesevai.tn.gov.in" in ta and "apseva" not in ta
     assert "fcs.up.gov.in" in hi and "tnpds" not in hi
     assert "state_portals" not in assistant.BY_ID["pm-kisan"]  # central schemes have one national source
+
+
+def test_karnataka_ration_card_pause_is_spoken_in_kannada():
+    # ahara.karnataka.gov.in, 12 Dec 2026: only applications received before March 2023 are processed.
+    answer = assistant.respond("ರೇಷನ್ ಕಾರ್ಡ್ ಮಾಡಿಸುವುದು ಹೇಗೆ?", "kn")["answer"]
+    assert "ಮಾರ್ಚ್ 2023" in answer
