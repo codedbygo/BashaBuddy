@@ -149,6 +149,7 @@ export const api = {
     if (!Array.isArray(a?.days) || typeof a.languages !== "object") throw new ApiError("", 500);
     return a;
   },
+  resetAnalytics: () => request<Analytics>("/api/analytics/reset", { method: "POST" }),
   stats: () => request<Stats>("/api/stats", {}, 20_000),
   plan: async (body: PlanRequest, language: Lang) => {
     const p = await request<VisitPlanData>("/api/plan", {

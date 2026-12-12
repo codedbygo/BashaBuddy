@@ -145,6 +145,15 @@ def usage(days: int = Query(14, ge=1, le=90)) -> dict:
     return analytics.summary(days)
 
 
+@app.post("/api/analytics/reset")
+def reset_usage() -> dict:
+    """Clear the counts before a demo. Local runs only; the hosted site refuses."""
+    if not analytics.resettable():
+        raise HTTPException(403, "Analytics can be reset only on a local run.")
+    analytics.reset()
+    return analytics.summary()
+
+
 @app.post("/api/chat")
 def chat(req: ChatRequest, x_session: str | None = Header(None)):
     last = req.context.last_scheme_id if req.context else None

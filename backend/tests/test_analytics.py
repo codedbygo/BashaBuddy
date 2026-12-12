@@ -125,3 +125,13 @@ def test_redis_down_never_breaks_an_answer(monkeypatch):
     r = client.post("/api/chat", json={"message": "ration card documents", "language": "en"})
     assert r.status_code == 200 and r.json()["scheme"]["id"] == "ration-card"
     assert client.get("/api/analytics").json()["chats"] == 0
+
+
+def test_reset_clears_counts_locally_and_is_refused_on_the_hosted_site(tmp_path, monkeypatch):
+    _fresh(tmp_path, monkeypatch)
+    client.post("/api/chat", json={"message": "ration card documents", "language": "en"}, headers={"X-Session": "a"})
+    assert client.get("/api/analytics").json()["chats"] == 1
+    after = client.post("/api/analytics/reset").json()
+    assert after["chats"] == 0 and after["people"] == 0
+    monkeypatch.setenv("VERCEL", "1")
+    assert client.post("/api/analytics/reset").status_code == 403

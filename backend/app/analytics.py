@@ -76,6 +76,17 @@ def record(*events: tuple[str, str], session: str | None = None) -> None:
         log.exception("Could not record analytics")
 
 
+def resettable() -> bool:
+    """Only a laptop run may clear its counts (the Reset button before a demo). On a public host anyone could wipe them."""
+    return not REDIS_URL and not os.getenv("VERCEL")
+
+
+def reset() -> None:
+    with _connect() as con:
+        con.execute("DELETE FROM counts")
+        con.execute("DELETE FROM visitors")
+
+
 def summary(days: int = 14) -> dict:
     """Totals per kind over the last `days` days, plus chats per day (oldest first, 0 for quiet days)."""
     end = datetime.now(IST).date()

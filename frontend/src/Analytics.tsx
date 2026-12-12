@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BarChart3, Loader2, RefreshCw, X } from "lucide-react";
+import { BarChart3, Loader2, RefreshCw, RotateCcw, X } from "lucide-react";
 import { api, type Analytics as Data } from "./api";
 import { Card, ColumnChart, Donut, LineChart, OTHER, SLOT } from "./Charts";
 import { LANGS } from "./i18n";
@@ -25,6 +25,14 @@ export function Analytics({ onClose }: { onClose: () => void }) {
   const back = useBackToClose(onClose);
   const [failed, setFailed] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
+  const reset = async () => {
+    if (!window.confirm("Clear all analytics counts on this computer? This cannot be undone.")) return;
+    try {
+      setA(await api.resetAnalytics());
+    } catch {
+      window.alert("Could not reset. Is the server running?");
+    }
+  };
 
   useEffect(() => {
     let live = true;
@@ -52,6 +60,11 @@ export function Analytics({ onClose }: { onClose: () => void }) {
           <p className="flex items-center gap-2 font-semibold"><BarChart3 className="size-5 text-brand" aria-hidden />Analytics</p>
         </div>
         <div className="flex items-center gap-1">
+          {a?.storage === "file" && ( // laptop runs only: clear test traffic before a demo
+            <button onClick={reset} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
+              <RotateCcw className="size-4" aria-hidden />Reset
+            </button>
+          )}
           <span className="flex items-center gap-1 text-xs text-muted" title="Refreshes every 10 seconds"><RefreshCw className="size-3.5" aria-hidden />Live</span>
           <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
         </div>
