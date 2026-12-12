@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-display: "Fraunces", "Noto Serif Telugu", "Noto Serif Devanagari", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", system-ui, sans-serif;
+  --font-display: "Fraunces", "Noto Serif Telugu", "Noto Serif Devanagari", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", Georgia, serif;
   --color-cream: #fbf8f3;
   --color-sand: #f3ece1;
   --color-ink: #1d2a2a;

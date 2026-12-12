@@ -9,10 +9,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .assistant import BY_ID, SCHEMES, T
+from .assistant import BY_ID, PACKS, SCHEMES, T, Lang
 from .plan import NOT_A_PREREQUISITE
 
-Lang = Literal["en", "hi", "te"]
 Gender = Literal["female", "male", "other"]
 Occupation = Literal["student", "farmer", "worker", "homemaker", "other"]
 
@@ -71,6 +70,17 @@ MESSAGES = {
              "hi": "इन जवाबों के लिए मेरी सूची में कोई योजना नहीं मिली। अपने ग्राम या वार्ड कार्यालय में पूछें।",
              "te": "ఈ సమాధానాలకు నా జాబితాలో పథకం దొరకలేదు. మీ గ్రామ లేదా వార్డు కార్యాలయంలో అడగండి."},
 }
+
+
+# Other languages come from their pack in data/lang/.
+_PACK_REASONS = {("age", "min"): "reason_age_min", ("occupation", "student"): "reason_student",
+                 ("occupation", "farmer"): "reason_farmer", ("gender", "female"): "reason_female",
+                 ("low_income", True): "reason_low_income", ("pregnant", True): "reason_pregnant"}
+for _code, _pack in PACKS.items():
+    for _key, _name in _PACK_REASONS.items():
+        REASONS[_key][_code] = _pack["text"][_name]
+    MESSAGES["found"][_code] = _pack["text"]["elig_found"]
+    MESSAGES["none"][_code] = _pack["text"]["elig_none"]
 
 
 def _check(rule: dict, value: object) -> bool | None:

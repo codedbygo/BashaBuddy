@@ -69,7 +69,7 @@ export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lan
 
   async function answerQuestion(question: string, signal: AbortSignal): Promise<void> {
     setPhase("thinking");
-    const data = await api.chat(question, lang, lastScheme.current);
+    const data = await api.chat(question, lang, lastScheme.current, { voice: true });
     if (signal.aborted) return;
     if (data.intent === "find_schemes") {
       // "Which schemes can I get?": switch to the finder, which asks its questions aloud.

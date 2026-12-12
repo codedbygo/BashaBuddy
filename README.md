@@ -2,7 +2,7 @@
 
 **Government services, explained in your language.**
 
-BhashaBuddy is a voice-first assistant that helps people in India understand government schemes, certificates and public services in Telugu, Hindi or English. You speak or type a question, check the transcript, and get a short, simple answer with the documents and steps involved. The answer can be read aloud.
+BhashaBuddy is a voice-first assistant that helps people in India understand government schemes, certificates and public services in Telugu, Hindi, Tamil, Kannada, Marathi, Malayalam or English. You speak or type a question, check the transcript, and get a short, simple answer with the documents and steps involved. The answer can be read aloud.
 
 Built for the Scaler × Wispr Flow "Build for Bharat" hackathon. It runs without paid API keys and deploys as a single Vercel project. Answers come from a local dataset served by a FastAPI function, voice input uses the browser's speech recognition (or the open-source Faster-Whisper when you run the backend yourself), and read-aloud uses the browser's built-in speech engine.
 
@@ -34,7 +34,7 @@ Government websites are often in formal English, spread across many portals, and
 
 ### Core
 
-- **Voice input in Telugu, Hindi and English.** Two modes, picked automatically:
+- **Voice input in seven languages** (Telugu, Hindi, Tamil, Kannada, Marathi, Malayalam, English). Two modes, picked automatically:
   - **Whisper mode** (backend running with Faster-Whisper, e.g. locally): audio is recorded with MediaRecorder and transcribed on the server.
   - **Browser mode** (Vercel deployment): the browser's built-in speech recognition (Chrome, Edge, Android Chrome) converts speech to text.
 - **Transcript confirmation.** You see what was heard and can edit it, send it, or record again. Nothing is sent to the assistant unchecked.
@@ -62,7 +62,7 @@ flowchart LR
         S["GET /api/schemes"]
         W["Faster-Whisper<br/>loaded once at startup"]
         A["Assistant engine<br/>intent + keyword matching"]
-        D[("schemes.json<br/>demo data, 3 languages")]
+        D[("schemes.json<br/>demo data, 3 languages<br/>+ data/lang/*.json packs")]
     end
     MR -- "audio (in memory only)" --> T --> W
     SR -- transcript --> UI
@@ -116,7 +116,7 @@ frontend/
   src/App.tsx          UI: hero, chat, voice panel, composer
   src/hooks.ts         useRecorder (MediaRecorder) and useSpeech (SpeechSynthesis)
   src/api.ts           API client, reads VITE_API_BASE_URL
-  src/i18n.ts          UI strings in Telugu, Hindi, English
+  src/i18n.ts          UI strings in Telugu, Hindi, English; src/lang/ has Tamil, Kannada, Marathi, Malayalam
 api/index.py           Vercel Python function entry point (imports backend/app)
 vercel.json            Vercel build, function and rewrite config
 requirements.txt       Python dependencies for the Vercel function (no Whisper)
@@ -180,6 +180,7 @@ Open http://localhost:5173. In dev mode the frontend calls `http://localhost:800
 | `MAX_AUDIO_MB` | `10` | upload size limit |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | comma-separated frontend URLs |
 | `ALLOWED_ORIGIN_REGEX` | unset | optional, for Vercel preview URLs |
+| `ANALYTICS_DB` | `backend/data/analytics.db` (`/tmp` on Vercel) | SQLite file for usage counts; only counts are stored, never text |
 
 Measured peak memory while transcribing (CPU, int8): `tiny` about 343 MB, `base` about 384 MB.
 
@@ -211,7 +212,7 @@ pytest -q
 
 The backend suite (18 tests) covers dataset shape and honesty, scheme endpoints, intent detection, documents, eligibility, application steps, context follow-ups, Telugu and Hindi matching, code-mixed and romanized questions, the hands-free follow-up query, unsupported questions (also right after another service was discussed), safety intents, request validation, and transcription errors (model unavailable, wrong file type, oversize upload, undecodable audio). Tests run with Whisper disabled, so they need no model download.
 
-Frontend: `cd frontend && npm test` runs the on-device text helpers' tests (Telugu and Hindi transliteration, digit extraction, spoken yes/no in three languages) with Node's built-in runner, and `npm run build` type-checks and builds.
+Frontend: `cd frontend && npm test` runs the on-device text helpers' tests (transliteration of five Indian scripts, digit extraction, spoken yes/no, the helper report log) with Node's built-in runner, and `npm run build` type-checks and builds.
 
 ## 11. Deploying to Vercel
 
@@ -240,7 +241,7 @@ To use the open-source Faster-Whisper model for voice instead of the browser rec
 
 - **Demo data.** Nine services with general, non-numeric guidance. No income limits, benefit amounts or deadlines, on purpose. Rules vary by state, and the data has not been verified against official sources. `last_verified` is `null` for every entry.
 - **Official links.** Only included where the national portal responded when this project was built (scholarships.gov.in, nfsa.gov.in, pmmvy.wcd.gov.in, uidai.gov.in). Others show "Please verify through the official government portal."
-- **Rule-based understanding.** Keyword matching handles common phrasings in all three languages, including Telugu and Hindi suffixes, but it will miss unusual wording. It does not reason about a user's personal situation and never confirms eligibility.
+- **Rule-based understanding.** Keyword matching handles common phrasings in all seven languages, including Indian-language suffixes, but it will miss unusual wording. It does not reason about a user's personal situation and never confirms eligibility.
 - **Speech accuracy.** Browser recognition quality depends on the browser and is unavailable in Firefox. Whisper `base` is weak on Telugu and on mixed-language speech; `small` is much better but needs more memory. The transcript review step exists for this reason.
 - **Read-aloud** depends on the voices installed on the device. Many Android phones have Hindi and Telugu voices; many desktop browsers lack Telugu.
 - **No persistence.** Conversations live only in the browser tab. Feedback is counted in memory and resets on restart.

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Loader2, Mic, Printer, Share2, Square, X } from "lucide-react";
+import { Check, CheckCircle2, Loader2, Mic, Printer, Share2, Square, Volume2, X } from "lucide-react";
 import { api, type SchemeDetail } from "./api";
 import { STRINGS, type Lang, type Strings } from "./i18n";
-import { digitsOnly, transliterate } from "./text";
+import { classifyYesNo, digitsOnly, transliterate } from "./text";
 import { listenOnce, speakAsync, type VoiceMode } from "./voice";
 
 type FieldKey = keyof Strings["fields"];
@@ -25,6 +25,11 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
   const [have, setHave] = useState<Set<number>>(new Set());
   const [fields, setFields] = useState<Partial<Record<FieldKey, Field>>>({});
   const [listeningFor, setListeningFor] = useState<FieldKey | null>(null);
+  // Read-back: each answer is read aloud and confirmed with a spoken yes, so nobody has to read the draft to check it.
+  const [checking, setChecking] = useState<FieldKey | null>(null);
+  const [confirmed, setConfirmed] = useState<Set<FieldKey>>(new Set());
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
   const [guided, setGuided] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const run = useRef<AbortController | null>(null);
@@ -45,14 +50,19 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
     if (startWithForm && schemes) formRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [startWithForm, schemes]);
 
-  const store = (key: FieldKey, text: string) => {
+  const unconfirm = (key: FieldKey) => setConfirmed((c) => (c.has(key) ? new Set([...c].filter((k) => k !== key)) : c));
+  const store = (key: FieldKey, text: string): Field | undefined => {
     const raw = text.trim();
     if (!raw) return;
     let value: string;
     if (NUMERIC.includes(key)) value = digitsOnly(raw).slice(0, key === "age" ? 3 : 10);
     else value = transliterate(raw); // Telugu or Hindi script -> English letters; English is just capitalised
     const spoken = !NUMERIC.includes(key) && /[^\x00-\x7F]/.test(raw) ? raw : undefined; // shown so users can check the spelling
-    setFields((f) => ({ ...f, [key]: { value, spoken } }));
+    const field = { value, spoken };
+    fieldsRef.current = { ...fieldsRef.current, [key]: field }; // the read-back loop reads it before the next render
+    setFields(fieldsRef.current);
+    unconfirm(key);
+    return field;
   };
 
   async function listenField(key: FieldKey, signal: AbortSignal) {
@@ -63,7 +73,58 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
       setNotice(r.error === "denied" ? t.errMicDenied : r.error === "unsupported" ? t.errMicUnsupported : t.errGeneric);
       throw new Error("mic");
     }
-    store(key, r.text);
+    return store(key, r.text);
+  }
+
+  /** How a value is read aloud: what the person said in their language, and a mobile number digit by digit. */
+  const sayable = (key: FieldKey, f: Field) => (key === "mobile" ? f.value.split("").join(" ") : f.spoken ?? f.value);
+
+  /** Read every filled field back; "yes" ticks it, "no" asks for it again and reads the new answer back. */
+  async function checkAll(signal: AbortSignal) {
+    if ((await speakAsync(t.formCheckIntro, lang, signal)) !== "ok") return setNotice(t.hfNoVoice);
+    let allGood = true;
+    for (const key of FIELDS) {
+      let f = fieldsRef.current[key];
+      if (!f?.value || signal.aborted) continue;
+      let ok = false;
+      for (let attempt = 0; attempt < 3 && !signal.aborted; attempt++) {
+        setChecking(key);
+        await speakAsync(t.formCheckItem.replace("{field}", t.fields[key]).replace("{value}", sayable(key, f)), lang, signal);
+        if (signal.aborted) break;
+        setListeningFor(key);
+        const heard = await listenOnce(lang, voiceMode, signal);
+        setListeningFor(null);
+        if (heard.error && !signal.aborted) {
+          setNotice(heard.error === "denied" ? t.errMicDenied : heard.error === "unsupported" ? t.errMicUnsupported : t.errGeneric);
+          throw new Error("mic");
+        }
+        const reply = classifyYesNo(heard.text);
+        if (reply === "yes") {
+          ok = true;
+          setConfirmed((c) => new Set(c).add(key));
+          break;
+        }
+        if (reply === "no") {
+          await speakAsync(`${t.formSayAgain} ${t.fields[key]}`, lang, signal);
+          if (signal.aborted) break;
+          f = (await listenField(key, signal)) ?? f;
+        }
+        // not understood: read it out and ask again
+      }
+      allGood &&= ok;
+    }
+    setChecking(null);
+    if (allGood && !signal.aborted) await speakAsync(t.formAllGood, lang, signal);
+  }
+
+  async function readBack() {
+    const signal = startRun();
+    setGuided(true);
+    try {
+      await checkAll(signal);
+    } catch { /* notice already set */ }
+    setChecking(null);
+    setGuided(false);
   }
 
   const startRun = () => {
@@ -76,6 +137,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
   const stop = () => {
     run.current?.abort();
     setListeningFor(null);
+    setChecking(null);
     setGuided(false);
   };
 
@@ -98,7 +160,9 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
         if (signal.aborted) break;
         await listenField(key, signal);
       }
+      if (!signal.aborted && FIELDS.some((k) => fieldsRef.current[k]?.value)) await checkAll(signal); // cross-check before they go
     } catch { /* notice already set */ }
+    setChecking(null);
     setGuided(false);
   }
 
@@ -187,20 +251,28 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
                   {guided ? <><Square className="size-4 fill-current" aria-hidden />{t.formStop}</> : <><Mic className="size-5" aria-hidden />{t.formStart}</>}
                 </button>
               )}
+              {voiceMode !== "none" && !guided && filled.length > 0 && (
+                <button onClick={readBack} className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-soft font-semibold text-brand hover:bg-brand/15">
+                  <Volume2 className="size-5" aria-hidden />{t.formReadBack}
+                </button>
+              )}
               {notice && <p role="alert" className="mt-3 text-sm text-red-800">{notice}</p>}
 
               <div className="mt-4 space-y-3">
                 {FIELDS.map((k) => {
                   const active = listeningFor === k;
+                  const ok = confirmed.has(k);
                   return (
-                    <div key={k} className={`rounded-2xl p-3 ring-1 ${active ? "bg-red-50 ring-red-300" : "ring-black/10"}`}>
+                    <div key={k} className={`rounded-2xl p-3 ring-1 ${active ? "bg-red-50 ring-red-300" : checking === k ? "bg-brand-soft ring-brand" : ok ? "ring-emerald-300" : "ring-black/10"}`}>
                       <label htmlFor={`f-${k}`} className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold">{t.fields[k]}</span>
+                        <span className="flex items-center gap-1.5 font-semibold">{t.fields[k]}
+                          {ok && <span className="flex items-center gap-1 text-sm font-medium text-emerald-700"><CheckCircle2 className="size-4" aria-hidden />{t.formChecked}</span>}
+                        </span>
                         {lang !== "en" && <span className="text-xs text-muted">{en.fields[k]}</span>}
                       </label>
                       <div className="mt-2 flex gap-2">
                         <input id={`f-${k}`} value={fields[k]?.value ?? ""} inputMode={NUMERIC.includes(k) ? "numeric" : "text"} autoComplete="off"
-                          onChange={(e) => setFields((f) => ({ ...f, [k]: { value: NUMERIC.includes(k) ? digitsOnly(e.target.value) : e.target.value } }))}
+                          onChange={(e) => { setFields((f) => ({ ...f, [k]: { value: NUMERIC.includes(k) ? digitsOnly(e.target.value) : e.target.value } })); unconfirm(k); }}
                           className="h-11 min-w-0 flex-1 rounded-xl border border-black/10 bg-cream px-3 focus:border-brand focus:outline-none" />
                         {voiceMode !== "none" && (
                           <button onClick={() => (active ? stop() : fillOne(k))} className={`grid size-11 shrink-0 place-items-center rounded-full text-white ${active ? "bg-red-600" : "bg-brand"}`} aria-label={`${t.tapToSpeak}: ${t.fields[k]}`}>

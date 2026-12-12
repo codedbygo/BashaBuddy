@@ -55,9 +55,27 @@ export interface EligibilityResult {
   disclaimer: string;
 }
 
+/** One person (scheme_ids) or a whole family (members). Labels like "Amma" are shown on the plan, never stored. */
+export type PlanRequest = { scheme_ids: string[]; members?: undefined } | { members: { label: string; scheme_ids: string[] }[]; scheme_ids?: undefined };
+
 export interface VisitPlanData {
-  steps: { scheme_id: string; name: string; kind: "first" | "apply"; needed_for: string[]; where: string }[];
+  steps: { scheme_id: string; name: string; who?: string | null; kind: "first" | "apply"; needed_for: string[]; where: string }[];
   documents: { text: string; for: string[] }[];
+}
+
+export interface Analytics {
+  days: { day: string; chats: number; people: number }[];
+  people: number;
+  chats: number;
+  voice: number;
+  finder: number;
+  languages: Record<string, number>;
+  intents: Record<string, number>;
+  services: Record<string, number>;
+  top_questions: { service: string; intent: string; n: number }[];
+  feedback: { helpful: number; not_helpful: number };
+  not_covered: number;
+  storage: "file" | "temporary";
 }
 
 export interface Stats {
@@ -76,6 +94,17 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+// A random id per visit so analytics can count people. Not linked to a name, phone or device; a new tab is a new visit.
+const newId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9-]/g, "");
+let session = (() => { try { return sessionStorage.getItem("bb-session") || newId(); } catch { return newId(); } })();
+/** Helper mode: the next citizen is a new person. */
+export function newSession() {
+  session = newId();
+  try { sessionStorage.setItem("bb-session", session); } catch { /* counted per page load instead */ }
+}
+try { sessionStorage.setItem("bb-session", session); } catch { /* not kept across reloads */ }
+const counted = () => ({ "Content-Type": "application/json", "X-Session": session });
 
 async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 70_000): Promise<T> {
   let res: Response;
@@ -97,23 +126,34 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 70_0
 
 export const api = {
   health: () => request<{ status: string; speech_to_text: SttStatus }>("/health", {}, 15_000),
+  schemeNames: async (language: Lang) => {
+    const list = await request<{ id: string; name: string }[]>(`/api/schemes?language=${language}`);
+    if (!Array.isArray(list)) throw new ApiError("", 500);
+    return Object.fromEntries(list.map((s) => [s.id, s.name])) as Record<string, string>;
+  },
   scheme: async (id: string, language: Lang) => {
     const s = await request<SchemeDetail>(`/api/schemes/${encodeURIComponent(id)}?language=${language}`);
     if (typeof s?.name !== "string" || !Array.isArray(s.required_documents)) throw new ApiError("", 500);
     return s;
   },
-  chat: (message: string, language: Lang, lastSchemeId?: string) =>
+  /** `voice`: asked by voice. `replay`: the same question re-asked in another language, not counted again. */
+  chat: (message: string, language: Lang, lastSchemeId?: string, opts: { voice?: boolean; replay?: boolean } = {}) =>
     request<ChatResponse>("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, language, context: { last_scheme_id: lastSchemeId ?? null } }),
+      headers: counted(),
+      body: JSON.stringify({ message, language, context: { last_scheme_id: lastSchemeId ?? null }, ...opts }),
     }),
+  analytics: async () => {
+    const a = await request<Analytics>("/api/analytics");
+    if (!Array.isArray(a?.days) || typeof a.languages !== "object") throw new ApiError("", 500);
+    return a;
+  },
   stats: () => request<Stats>("/api/stats", {}, 20_000),
-  plan: async (schemeIds: string[], language: Lang) => {
+  plan: async (body: PlanRequest, language: Lang) => {
     const p = await request<VisitPlanData>("/api/plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scheme_ids: schemeIds, language }),
+      body: JSON.stringify({ ...body, language }),
     });
     if (!Array.isArray(p?.steps) || !Array.isArray(p.documents)) throw new ApiError("", 500);
     return p;
@@ -121,7 +161,7 @@ export const api = {
   eligibility: async (profile: Partial<Profile>, language: Lang) => {
     const r = await request<EligibilityResult>("/api/eligibility", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: counted(),
       body: JSON.stringify({ ...profile, language }),
     });
     if (!Array.isArray(r?.matches) || typeof r.message !== "string") throw new ApiError("", 500);

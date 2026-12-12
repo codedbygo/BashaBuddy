@@ -27,5 +27,5 @@ def test_stats_endpoint_reports_live_numbers():
     assert body["schemes"] == len(assistant.SCHEMES)
     assert 0 < body["schemes_with_rules"] <= body["schemes"]
     assert body["accuracy"]["total"] >= 100
-    assert set(body["accuracy"]["by_language"]) == {"en", "hi", "te"}
+    assert set(body["accuracy"]["by_language"]) == set(body["languages"])
     assert "sensitive_info" in body["safety_checks"]

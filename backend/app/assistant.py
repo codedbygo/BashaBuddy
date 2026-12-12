@@ -9,16 +9,29 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from typing import Literal
 
-LANGS = ("en", "hi", "te")
+# English, Hindi and Telugu are written inline below. Every other language is one file in data/lang/
+# (see load_packs), so adding a language is a translation job, not a code change.
+Lang = Literal["en", "hi", "te", "ta", "kn", "mr", "ml"]
+LANGS: tuple[str, ...] = ("en", "hi", "te")
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "schemes.json"
+PACK_DIR = DATA_PATH.parent / "lang"
 SCHEMES: list[dict] = json.loads(DATA_PATH.read_text(encoding="utf-8"))
 BY_ID = {s["id"]: s for s in SCHEMES}
 
 
+# Malayalam chillu letters (ൻ) become consonant + virama (ന്), the form they take before a suffix
+# changes them: "പെൻഷൻ" and "പെൻഷന്" then share the stem "പെന്ഷന".
+_CHILLU = str.maketrans({"ൺ": "ണ്", "ൻ": "ന്", "ർ": "ര്", "ൽ": "ല്", "ൾ": "ള്", "ൿ": "ക്"})
+
+
 def _norm(text: str) -> str:
     # Drop zero-width joiners so "స్కాలర్‌షిప్" and "స్కాలర్షిప్" compare equal.
-    return re.sub(r"[​-‍]", "", text).lower().strip()
+    return re.sub(r"[​-‍]", "", text).translate(_CHILLU).lower().strip()
+
+
+_VIRAMAS = "\u094d\u0bcd\u0c4d\u0ccd\u0d4d"  # Devanagari, Tamil, Telugu, Kannada, Malayalam
 
 
 def _has(text: str, words) -> bool:
@@ -27,7 +40,9 @@ def _has(text: str, words) -> bool:
         if w.isascii():
             if re.search(rf"\b{re.escape(w)}\b", text):
                 return True
-        elif w in text:  # Indic words take suffixes (రేషన్‌కార్డుకు), so substring match.
+        elif w.rstrip(_VIRAMAS) in text:
+            # Indic words take suffixes (రేషన్‌కార్డుకు, சான்றிதழுக்கு), so substring match, with a final
+            # virama dropped so "சான்றிதழ்" also matches "சான்றிதழுக்கு".
             return True
     return False
 
@@ -74,9 +89,9 @@ LANG_SWITCH = [
 
 T = {
     "find_schemes": {
-        "en": "I can find the schemes that may fit you. Tap \"Which schemes can I get?\" and answer 5 short questions.",
-        "hi": "मैं आपके लिए सही योजनाएँ ढूँढ सकता हूँ। \"मुझे कौन सी योजनाएँ मिल सकती हैं?\" दबाइए और 5 छोटे सवालों के जवाब दीजिए।",
-        "te": "మీకు సరిపోయే పథకాలు నేను వెతకగలను. \"నాకు ఏ పథకాలు వస్తాయి?\" నొక్కి 5 చిన్న ప్రశ్నలకు సమాధానం చెప్పండి.",
+        "en": "I can find the schemes that may fit you. Tap \"Which schemes can I get?\" and answer a few short questions.",
+        "hi": "मैं आपके लिए सही योजनाएँ ढूँढ सकता हूँ। \"मुझे कौन सी योजनाएँ मिल सकती हैं?\" दबाइए और कुछ छोटे सवालों के जवाब दीजिए।",
+        "te": "మీకు సరిపోయే పథకాలు నేను వెతకగలను. \"నాకు ఏ పథకాలు వస్తాయి?\" నొక్కి కొన్ని చిన్న ప్రశ్నలకు సమాధానం చెప్పండి.",
     },
     "disclaimer": {
         "en": "Demo information. Verify eligibility and requirements with the official government portal.",
@@ -185,14 +200,55 @@ HINTS = {
     "caste-certificate": ["community", "kulam", "jati"],
     "residence-certificate": ["native", "nivasam", "local"],
 }
-# Single English keywords a spelling mistake can be matched to ("pention" -> "pension").
-_SPELLABLE = {k.lower(): s["id"] for s in SCHEMES for k in s["keywords"] if k.isascii() and len(k) >= 5 and " " not in k}
-
-
 # Services we know we do not cover. Naming one means "I don't know", never a guess at something else.
 OUT_OF_SCOPE = ["passport", "licence", "license", "driving", "voter", "pan card", "electricity", "visa",
                 "loan", "bank account", "पासपोर्ट", "लाइसेंस", "वोटर", "बिजली", "पैन कार्ड",
                 "పాస్‌పోర్ట్", "పాస్పోర్ట్", "లైసెన్స్", "ఓటర్", "కరెంట్", "పాన్ కార్డ్"]
+
+SCHEME_FIELDS = ("name", "description", "who_it_may_help", "eligibility", "required_documents", "application_steps")
+PACKS: dict[str, dict] = {}
+
+
+def load_packs() -> None:
+    """Merge each data/lang/<code>.json into the tables above: scheme text, answer templates and word lists.
+
+    A pack must be complete; tests/test_languages.py checks every key and that document lists line up
+    with English item by item (the visit plan merges documents by index).
+    """
+    global LANGS
+    intent_words = dict(SAFETY_INTENTS + QUESTION_INTENTS)
+    for path in sorted(PACK_DIR.glob("*.json")):
+        pack = json.loads(path.read_text(encoding="utf-8"))
+        code = pack["code"]
+        PACKS[code] = pack
+        LANGS += (code,)
+        for sid, fields in pack["schemes"].items():
+            scheme = BY_ID[sid]
+            scheme["keywords"] += fields["keywords"]
+            for f in SCHEME_FIELDS:
+                scheme[f][code] = fields[f]
+        for key in T:
+            T[key][code] = pack["text"][key]  # a missing key fails here, at startup
+        words = pack["words"]
+        for intent, extra in intent_words.items():
+            extra += words[intent]
+            if intent in dict(QUESTION_INTENTS):
+                FILLER.update(w for phrase in words[intent] for w in _norm(phrase).split())
+        FILLER.update(_norm(words["filler"]).split())
+        FIND_SCHEMES.extend(words["find_schemes"])
+        GREETING.extend(words["greeting"])
+        OUT_OF_SCOPE.extend(words["out_of_scope"])
+        for sid, extra in words["hints"].items():
+            HINTS[sid] += extra
+        LANG_SWITCH.insert(0, (code, words["switch"]))
+        DEFAULT_SUGGESTIONS[code] = pack["suggestions"]
+
+
+load_packs()
+assert set(LANGS) == set(Lang.__args__), f"Lang must list exactly {LANGS}"
+
+# Single English keywords a spelling mistake can be matched to ("pention" -> "pension").
+_SPELLABLE = {k.lower(): s["id"] for s in SCHEMES for k in s["keywords"] if k.isascii() and len(k) >= 5 and " " not in k}
 
 
 def guess_scheme(text: str) -> dict | None:

@@ -30,7 +30,7 @@ def test_dataset_shape_and_honesty():
         if s["verification_status"] == "sourced":  # a sourced scheme must say where and when
             assert s["official_source"] and s["last_verified"], s["id"]
         for field in ("name", "description", "eligibility", "required_documents", "application_steps"):
-            assert set(s[field]) == {"en", "hi", "te"}, (s["id"], field)
+            assert set(s[field]) == set(assistant.LANGS), (s["id"], field)
         assert s["official_source"] is None or s["official_source"].startswith("https://")
 
 

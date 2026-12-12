@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Check, ClipboardCheck, Copy, Ear, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
+  AlertCircle, BarChart3, Check, ClipboardCheck, Copy, Ear, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
   RefreshCw, RotateCcw, SendHorizontal, ShieldCheck, ShoppingBasket, Sprout, Square, ThumbsDown, ThumbsUp, Trash2,
-  PenLine, Sparkles, Volume2, WifiOff, X,
+  PenLine, Sparkles, UserRoundCheck, UserRoundPlus, Volume2, WifiOff, X,
 } from "lucide-react";
 import { CounterKit } from "./CounterKit";
 import { EligibilityFinder } from "./EligibilityFinder";
 import { UnderTheHood } from "./UnderTheHood";
 import { HandsFree } from "./HandsFree";
-import { api, ApiError, type ChatResponse, type SttStatus } from "./api";
+import { api, ApiError, newSession, type ChatResponse, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
 import { LANGS, STRINGS, type Lang, type Strings } from "./i18n";
-import { classifyYesNo, formatDate } from "./text";
-import type { VoiceMode } from "./voice";
+import { addVisit, classifyYesNo, formatDate, readLog } from "./text";
+import { HelperReport } from "./HelperReport";
+import { Analytics } from "./Analytics";
+import { listenOnce, type VoiceMode } from "./voice";
 
 type Msg =
   | { id: string; role: "user"; text: string; /** What was sent, when it differs from what the user said ("yes" -> the offered question). */ query?: string }
@@ -32,8 +34,15 @@ const TOPICS = [
   { key: "documents", icon: FileText },
 ] as const;
 
+// Browser storage can throw (private mode, blocked site data); the app must work without it.
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* not kept */ } },
+};
+const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
+
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("bb-lang") as Lang) || "te");
+  const [lang, setLang] = useState<Lang>(() => (store.get("bb-lang") as Lang) || "te");
   const t = STRINGS[lang];
   const [messages, setMessages] = useState<Msg[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -46,12 +55,39 @@ export default function App() {
   // The finder stays open under the counter kit, so closing the kit returns to the results.
   const [finder, setFinder] = useState<{ voice: boolean } | null>(null);
   const [hoodOpen, setHoodOpen] = useState(false);
+  // #analytics opens the dashboard directly, e.g. on a projector.
+  // Opening adds a history entry, so the browser's Back button (or a phone's back gesture) closes it.
+  const [analyticsOpen, setAnalyticsOpenState] = useState(() => location.hash === "#analytics");
+  const openedHere = useRef(false);
+  useEffect(() => {
+    const sync = () => setAnalyticsOpenState(location.hash === "#analytics");
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const setAnalyticsOpen = (open: boolean) => {
+    if (open) {
+      openedHere.current = true;
+      location.hash = "analytics";
+    } else if (openedHere.current) {
+      openedHere.current = false;
+      history.back(); // back to where the user was; hashchange closes the page
+    } else {
+      history.replaceState(null, "", location.pathname + location.search); // opened from a link: just drop the hash
+      setAnalyticsOpenState(false);
+    }
+  };
+  // Helper mode: one phone, many citizens. Only per-day counts are kept on the device, never what anyone asked.
+  const [helper, setHelper] = useState(() => store.get("bb-helper") === "1");
+  const [log, setLog] = useState(() => readLog(store.get("bb-log")));
+  const [reportOpen, setReportOpen] = useState(false);
+  const [served, setServed] = useState(false); // did this person use anything yet (finder, kit, voice-only)?
+  const [cleared, setCleared] = useState(false);
   const speech = useSpeech();
   const endRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    localStorage.setItem("bb-lang", lang);
+    store.set("bb-lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
@@ -85,18 +121,52 @@ export default function App() {
   const offered = lastAnswer?.follow_up_query ?? undefined;
 
   const speakMsg = useCallback(
-    (id: string, data: ChatResponse) => {
-      const result = speech.speak(id, data.answer, data.language);
+    (id: string, data: ChatResponse, onDone?: (finished: boolean) => void) => {
+      const result = speech.speak(id, data.answer, data.language, onDone);
       setNotice(result === "ok" ? null : result === "no-voice" ? t.noVoice : t.noTts);
+      return result;
     },
     [speech, t],
   );
+
+  // Asked by voice? Then the follow-up is voice too: read the answer, read the offer ("Shall I tell you how to apply?"),
+  // and listen for yes or no, so someone who cannot read never has to find the Yes button.
+  const followRun = useRef<AbortController | null>(null);
+  const [followListening, setFollowListening] = useState(false);
+  const stopFollow = () => {
+    followRun.current?.abort();
+    followRun.current = null;
+    setFollowListening(false);
+  };
+  const askRef = useRef<(text: string, viaVoice?: boolean) => void>(() => {});
+  const voiceTurn = (id: string, data: ChatResponse) => {
+    stopFollow();
+    const offer = data.follow_up_query && data.follow_up ? data.follow_up : null;
+    // finished is false when reading failed or was stopped, so the mic never opens after an offer nobody heard.
+    speakMsg(id, offer && offer !== data.answer ? { ...data, answer: `${data.answer}\n${offer}` } : data, async (finished) => {
+      if (!finished || !offer || voiceMode === "none") return; // stopped, nothing offered, or no mic: the Yes button stays
+      const ctrl = new AbortController();
+      followRun.current = ctrl;
+      setFollowListening(true);
+      for (let attempt = 0; attempt < 2 && !ctrl.signal.aborted; attempt++) {
+        const reply = classifyYesNo((await listenOnce(data.language, voiceMode, ctrl.signal)).text);
+        if (ctrl.signal.aborted) return;
+        if (reply === "yes") {
+          setFollowListening(false);
+          return askRef.current(data.follow_up_query!, true);
+        }
+        if (reply === "no") break;
+      }
+      if (followRun.current === ctrl) stopFollow(); // unclear twice: leave the Yes button for a tap
+    });
+  };
 
   const ask = useCallback(
     async (text: string, viaVoice = false) => {
       const q = text.trim();
       if (!q || phase === "thinking") return;
       speech.stop();
+      stopFollow();
       setNotice(null);
       setMicError(null);
       const userId = uid();
@@ -105,11 +175,11 @@ export default function App() {
       setDraft("");
       setPhase("thinking");
       try {
-        const data = await api.chat(query, lang, lastSchemeId);
+        const data = await api.chat(query, lang, lastSchemeId, { voice: viaVoice });
         const id = uid();
         setMessages((m) => [...m, { id, role: "assistant", data }]);
         if (server === "offline") checkHealth();
-        if (viaVoice) speakMsg(id, data);
+        if (viaVoice) voiceTurn(id, data);
       } catch (e) {
         const offline = e instanceof ApiError && e.status === 0;
         if (offline) setServer("offline");
@@ -120,6 +190,7 @@ export default function App() {
     },
     [phase, lang, lastSchemeId, offered, server, speech, speakMsg, checkHealth, t],
   );
+  askRef.current = ask;
 
   const onRecorded = useCallback(
     async (blob: Blob) => {
@@ -159,6 +230,7 @@ export default function App() {
 
   const startRecording = async () => {
     speech.stop();
+    stopFollow();
     setMicError(null);
     setNotice(null);
     const err = voiceMode === "whisper" ? await recorder.start() : browserStt.start(lang);
@@ -188,7 +260,7 @@ export default function App() {
       for (const [i, m] of snapshot.entries()) {
         const prev = snapshot[i - 1];
         if (m.role === "assistant" && prev?.role === "user") {
-          const data = await api.chat(prev.query ?? prev.text, next, last);
+          const data = await api.chat(prev.query ?? prev.text, next, last, { replay: true });
           if (langRun.current !== runId) return; // the user switched again; that run wins
           last = data.scheme?.id;
           updated.push({ ...m, data, feedback: undefined });
@@ -203,8 +275,41 @@ export default function App() {
       if (langRun.current === runId) setPhase("idle");
     }
   };
+  const toggleHelper = () => {
+    store.set("bb-helper", helper ? "0" : "1");
+    setHelper(!helper);
+  };
+  const nextPerson = () => {
+    if (served || messages.length) {
+      const answers = messages.flatMap((m) => (m.role === "assistant" ? [m.data] : []));
+      const next = addVisit(readLog(store.get("bb-log")), today(), {
+        services: answers.flatMap((d) => (d.scheme ? [d.scheme.id] : [])),
+        lang,
+        notCovered: answers.some((d) => d.intent === "unknown"),
+      });
+      store.set("bb-log", JSON.stringify(next));
+      setLog(next);
+    }
+    newSession(); // the next citizen counts as a new person in analytics
+    speech.stop();
+    stopFollow();
+    cancelVoice();
+    setOverlay(null);
+    setFinder(null);
+    setHoodOpen(false);
+    setMessages([]);
+    setDraft("");
+    setTranscript("");
+    setNotice(null);
+    setMicError(null);
+    setServed(false);
+    setCleared(true);
+    setTimeout(() => setCleared(false), 3000);
+    window.scrollTo({ top: 0 });
+  };
   const clearChat = () => {
     speech.stop();
+    stopFollow();
     setMessages([]);
     setNotice(null);
     setMicError(null);
@@ -213,13 +318,17 @@ export default function App() {
   const voiceAvailable = voiceMode !== "none";
   const openOverlay = (o: NonNullable<typeof overlay>) => {
     speech.stop();
+    stopFollow();
     cancelVoice();
+    setServed(true);
     setOverlay(o);
   };
   const openFinder = (voice: boolean) => {
     speech.stop();
+    stopFollow();
     cancelVoice();
     setOverlay(null);
+    setServed(true);
     setFinder({ voice });
   };
   const micDisabled = phase === "thinking" || phase === "transcribing";
@@ -231,16 +340,30 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header t={t} lang={lang} setLang={changeLang}server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} />
+      <Header t={t} lang={lang} setLang={changeLang}server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} helper={helper} onHelper={toggleHelper} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-40 pt-4">
+        {helper && (
+          <section aria-label={t.helper} className="mb-3 flex items-center gap-3 rounded-2xl bg-brand p-3 pl-4 text-white shadow-card">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-semibold uppercase tracking-wide text-white/75">{t.helper}</p>
+              <p className="font-semibold" aria-live="polite">{cleared ? t.helperCleared : t.helpedToday.replace("{n}", String(log[today()]?.n ?? 0))}</p>
+            </div>
+            <button onClick={() => setReportOpen(true)} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25" aria-label={t.report} title={t.report}>
+              <BarChart3 className="size-5" aria-hidden />
+            </button>
+            <button onClick={nextPerson} className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-4 font-semibold text-brand hover:bg-brand-soft">
+              <UserRoundPlus className="size-5" aria-hidden />{t.nextPerson}
+            </button>
+          </section>
+        )}
         <p role="note" className="flex items-start gap-2 rounded-2xl border border-saffron/30 bg-saffron-soft px-4 py-3 text-sm text-[#7a4510]">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           {t.demoBanner}
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} />
+          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} onAnalytics={() => setAnalyticsOpen(true)} onHelper={helper ? undefined : toggleHelper} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -285,9 +408,22 @@ export default function App() {
                 <span className="text-sm">{t.thinking}</span>
               </div>
             )}
+            {followListening && (
+              <div className="animate-rise flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 ring-1 ring-red-200" role="status">
+                <span className="relative grid size-9 shrink-0 place-items-center rounded-full bg-red-600 text-white">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-red-400/60" aria-hidden />
+                  <Mic className="relative size-4" aria-hidden />
+                </span>
+                <p className="flex-1 font-medium text-red-800">{t.followListening}</p>
+                <button onClick={stopFollow} className="grid size-9 place-items-center rounded-full text-red-800 hover:bg-red-100" aria-label={t.cancel}><X className="size-4" /></button>
+              </div>
+            )}
             {notice && <p className="flex items-start gap-2 rounded-2xl bg-sand px-4 py-3 text-sm text-muted" role="status"><Info className="mt-0.5 size-4 shrink-0" aria-hidden />{notice}</p>}
             <p className="pt-2 text-center text-xs leading-relaxed text-muted">{t.disclaimer}</p>
-            <p className="text-center"><button onClick={() => setHoodOpen(true)} className="text-xs font-medium text-brand underline underline-offset-2">{t.howItWorks}</button></p>
+            <p className="flex justify-center gap-4">
+              <button onClick={() => setHoodOpen(true)} className="text-xs font-medium text-brand underline underline-offset-2">{t.howItWorks}</button>
+              <button onClick={() => setAnalyticsOpen(true)} className="text-xs font-medium text-brand underline underline-offset-2">{t.analytics}</button>
+            </p>
           </section>
         )}
         <div ref={endRef} />
@@ -349,6 +485,8 @@ export default function App() {
         )}
       </Dock>
 
+      {reportOpen && <HelperReport t={t} lang={lang} log={log} day={today()} onClose={() => setReportOpen(false)} />}
+      {analyticsOpen && <Analytics onClose={() => setAnalyticsOpen(false)} />}
       {hoodOpen && <UnderTheHood voiceMode={voiceMode} onClose={() => setHoodOpen(false)} />}
       {finder && (
         <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
@@ -361,7 +499,7 @@ export default function App() {
   );
 }
 
-function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void; onHandsFree?: () => void }) {
+function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helper, onHelper }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void; onHandsFree?: () => void; helper: boolean; onHelper: () => void }) {
   const badge = {
     ready: { text: t.voiceReady, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
     loading: { text: t.voiceLoading, cls: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500 animate-pulse" },
@@ -389,16 +527,19 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t
               <Ear className="size-5" />
             </button>
           )}
+          <button onClick={onHelper} aria-pressed={helper} className={`grid size-10 place-items-center rounded-full ${helper ? "bg-brand text-white" : "text-brand hover:bg-brand-soft"}`} aria-label={t.helper} title={`${t.helper}: ${t.helperHint}`}>
+            <UserRoundCheck className="size-5" aria-hidden />
+          </button>
           {onClear && (
             <button onClick={onClear} className="grid size-10 place-items-center rounded-full text-muted hover:bg-black/5" aria-label={t.clear} title={t.clear}>
               <Trash2 className="size-5" />
             </button>
           )}
         </div>
-        <div role="radiogroup" aria-label="Language / భాష / भाषा" className="grid grid-cols-3 gap-1 rounded-full bg-sand p-1">
+        <div role="radiogroup" aria-label="Language / భాష / भाषा" className="grid grid-cols-4 gap-1 rounded-2xl bg-sand p-1 sm:grid-cols-7 sm:rounded-full">
           {LANGS.map((l) => (
             <button key={l.code} role="radio" aria-checked={lang === l.code} onClick={() => setLang(l.code)}
-              className={`h-10 rounded-full text-[15px] font-semibold transition ${lang === l.code ? "bg-white text-brand shadow-sm" : "text-muted hover:text-ink"}`}>
+              className={`h-10 truncate rounded-full px-1 text-sm font-semibold transition ${lang === l.code ? "bg-white text-brand shadow-sm" : "text-muted hover:text-ink"}`}>
               {l.label}
             </button>
           ))}
@@ -408,7 +549,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t
   );
 }
 
-function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void }) {
+function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood, onAnalytics, onHelper }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void; onAnalytics: () => void; onHelper?: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -467,7 +608,15 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
           ))}
         </ul>
         <p className="mt-4 border-t border-black/5 pt-4 text-xs leading-relaxed text-muted">{t.disclaimer}</p>
-        <button onClick={onHood} className="mt-3 text-sm font-medium text-brand underline underline-offset-2">{t.howItWorks}</button>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          <button onClick={onHood} className="text-sm font-medium text-brand underline underline-offset-2">{t.howItWorks}</button>
+          <button onClick={onAnalytics} className="text-sm font-medium text-brand underline underline-offset-2">{t.analytics}</button>
+        </div>
+        {onHelper && (
+          <button onClick={onHelper} className="mt-3 flex w-full items-start gap-2 rounded-2xl bg-brand-soft p-3 text-left text-sm font-medium text-brand">
+            <UserRoundCheck className="mt-0.5 size-4 shrink-0" aria-hidden />{t.helperTurnOn}
+          </button>
+        )}
       </section>
     </div>
   );

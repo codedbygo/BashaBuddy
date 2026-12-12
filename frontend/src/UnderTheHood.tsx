@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, Cpu, Ear, Loader2, Lock, MessageSquareText, ScanSearch, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
 import { api, type Stats } from "./api";
+import { LANGS } from "./i18n";
 import type { VoiceMode } from "./voice";
 
 /**
@@ -21,14 +22,14 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
   const hearing = voiceMode === "whisper" ? "Whisper on our server" : voiceMode === "browser" ? "Browser speech recognition" : "Typing";
 
   const steps = [
-    { icon: Ear, title: "Hear", body: "Speech in Telugu, Hindi or English, including mixed speech such as \"income certificate ki documents enti\".",
+    { icon: Ear, title: "Hear", body: "Speech in seven languages (Telugu, Hindi, Tamil, Kannada, Marathi, Malayalam, English), including mixed speech such as \"income certificate ki documents enti\".",
       chain: ["Whisper (self-hosted)", "Browser speech recognition", "Typing"], now: hearing },
     { icon: MessageSquareText, title: "Confirm", body: "Nothing is answered unchecked. The user sees and edits the transcript; voice-only mode reads it back and waits for a spoken yes or no.",
       chain: ["Spoken yes / no", "Large Yes / No buttons"] },
     { icon: ShieldCheck, title: "Safety first", body: `${stats?.safety_checks.length ?? 4} checks run before anything else: emergencies (112, Tele-MANAS), OTP and PIN sharing, prompt injection, and requests to submit or track applications.` },
-    { icon: ScanSearch, title: "Understand", body: `Rule-based, no LLM. Detects the question type (${stats?.question_types.length ?? 5} types) and matches the service by keywords in Telugu, Devanagari and romanized spellings. Remembers the last service for follow-ups, but never reuses it when a new service is named.` },
+    { icon: ScanSearch, title: "Understand", body: `Rule-based, no LLM. Detects the question type (${stats?.question_types.length ?? 5} types) and matches the service by keywords in five Indian scripts and romanized spellings. Remembers the last service for follow-ups, but never reuses it when a new service is named.` },
     { icon: Cpu, title: "Answer or find", body: `Answers come only from the dataset (${stats ? `${stats.schemes} services` : "every service"}), with the official source. Loose words or spelling mistakes ("college fees", "pention") get "Did you mean…?" with choices, never an answer. Unknown service: "I don't have verified information", never a guess. The eligibility finder applies per-scheme rules; an unanswered question makes a scheme "maybe", never excludes it. The visit plan orders prerequisite certificates first and merges shared documents into one list.` },
-    { icon: Volume2, title: "Speak", body: "Never reads Telugu or Hindi with an English voice.",
+    { icon: Volume2, title: "Speak", body: "Never reads an Indian language with an English voice.",
       chain: ["Device voice", stats?.read_aloud_server === false ? "Server voice (off)" : "Server voice", "Text on screen"] },
   ];
 
@@ -64,7 +65,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
             <ul className="mt-3 space-y-3">
               {Object.entries(stats.accuracy.by_language).map(([lang, { correct, total }]) => (
                 <li key={lang}>
-                  <div className="flex justify-between text-sm"><span>{{ en: "English", hi: "हिंदी", te: "తెలుగు" }[lang] ?? lang}</span><span className="tabular-nums text-muted">{correct}/{total}</span></div>
+                  <div className="flex justify-between text-sm"><span>{LANGS.find((l) => l.code === lang)?.label ?? lang}</span><span className="tabular-nums text-muted">{correct}/{total}</span></div>
                   <div className="mt-1 h-2 rounded-full bg-sand"><div className="h-2 rounded-full bg-brand" style={{ width: `${pct(correct, total)}%` }} /></div>
                 </li>
               ))}
@@ -106,6 +107,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
             <li>Eligibility answers are used for one reply and never saved.</li>
             <li>Form details spoken for the counter draft never leave the phone.</li>
             <li>Never asks for Aadhaar, OTP or bank details.</li>
+            <li>Helper mode (one phone, many citizens): "Next person" wipes the conversation, finder answers and plan. Only a count of people helped today stays on the phone.</li>
           </ul>
         </section>
       </div>
@@ -121,3 +123,4 @@ function Tile({ value, label }: { value: string; label: string }) {
     </div>
   );
 }
+

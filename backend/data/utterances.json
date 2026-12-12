@@ -748,5 +748,317 @@
 "q": "మా అమ్మకు ఏ పత్రాలు కావాలి పెన్షన్ కోసం",
 "intent": "documents",
 "scheme": "old-age-pension"
+},
+{
+"lang": "ta",
+"q": "வருமானச் சான்றிதழ் வாங்க என்ன ஆவணங்கள் வேண்டும்?",
+"intent": "documents",
+"scheme": "income-certificate"
+},
+{
+"lang": "ta",
+"q": "சாதிச் சான்றிதழுக்கு எங்கே விண்ணப்பிக்கணும்?",
+"intent": "application_steps",
+"scheme": "caste-certificate"
+},
+{
+"lang": "ta",
+"q": "ரேஷன் கார்டு எப்படி வாங்குவது?",
+"intent": "application_steps",
+"scheme": "ration-card"
+},
+{
+"lang": "ta",
+"q": "முதியோர் ஓய்வூதியம் பெற தகுதி என்ன?",
+"intent": "eligibility",
+"scheme": "old-age-pension"
+},
+{
+"lang": "ta",
+"q": "கல்வி உதவித்தொகை பற்றிச் சொல்லுங்கள்",
+"intent": "info",
+"scheme": "national-scholarship"
+},
+{
+"lang": "ta",
+"q": "எனக்கு பிஎம் கிசான் பணம் கிடைக்குமா?",
+"intent": "eligibility",
+"scheme": "pm-kisan"
+},
+{
+"lang": "ta",
+"q": "கர்ப்பிணிப் பெண்களுக்கு என்ன உதவி இருக்கிறது?",
+"intent": "info",
+"scheme": "pmmvy-maternity"
+},
+{
+"lang": "ta",
+"q": "என் ஓடிபி சொல்லட்டுமா?",
+"intent": "sensitive_info",
+"scheme": null
+},
+{
+"lang": "ta",
+"q": "பாஸ்போர்ட் எப்படி எடுப்பது?",
+"intent": "unknown",
+"scheme": null
+},
+{
+"lang": "ta",
+"q": "கேஸ் சிலிண்டர் இணைப்பு எப்படிப் பெறுவது?",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "ta",
+"q": "அரிசி வாங்க அட்டை வேண்டும்",
+"intent": "did_you_mean",
+"scheme": "ration-card"
+},
+{
+"lang": "ta",
+"q": "எனக்கு எந்தத் திட்டங்கள் கிடைக்கும்?",
+"intent": "find_schemes",
+"scheme": null
+},
+{
+"lang": "ta",
+"q": "வணக்கம்",
+"intent": "greeting",
+"scheme": null
+},
+{
+"lang": "kn",
+"q": "ಆದಾಯ ಪ್ರಮಾಣಪತ್ರಕ್ಕೆ ಯಾವ ದಾಖಲೆಗಳು ಬೇಕು?",
+"intent": "documents",
+"scheme": "income-certificate"
+},
+{
+"lang": "kn",
+"q": "ಜಾತಿ ಪ್ರಮಾಣಪತ್ರ ಎಲ್ಲಿ ಮಾಡಿಸಬೇಕು?",
+"intent": "application_steps",
+"scheme": "caste-certificate"
+},
+{
+"lang": "kn",
+"q": "ರೇಷನ್ ಕಾರ್ಡ್ ಮಾಡಿಸುವುದು ಹೇಗೆ?",
+"intent": "application_steps",
+"scheme": "ration-card"
+},
+{
+"lang": "kn",
+"q": "ವೃದ್ಧಾಪ್ಯ ವೇತನಕ್ಕೆ ಯಾರು ಅರ್ಹರು?",
+"intent": "eligibility",
+"scheme": "old-age-pension"
+},
+{
+"lang": "kn",
+"q": "ವಿದ್ಯಾರ್ಥಿ ವೇತನದ ಬಗ್ಗೆ ತಿಳಿಸಿ",
+"intent": "info",
+"scheme": "national-scholarship"
+},
+{
+"lang": "kn",
+"q": "ರೈತರಿಗೆ ಪಿಎಂ ಕಿಸಾನ್ ಹಣಕ್ಕೆ ಅರ್ಜಿ ಹಾಕುವುದು ಹೇಗೆ?",
+"intent": "application_steps",
+"scheme": "pm-kisan"
+},
+{
+"lang": "kn",
+"q": "ಗರ್ಭಿಣಿಯರಿಗೆ ಯಾವ ನೆರವು ಸಿಗುತ್ತದೆ?",
+"intent": "info",
+"scheme": "pmmvy-maternity"
+},
+{
+"lang": "kn",
+"q": "ನನ್ನ ಒಟಿಪಿ ಹೇಳಲೇ?",
+"intent": "sensitive_info",
+"scheme": null
+},
+{
+"lang": "kn",
+"q": "ಪಾಸ್‌ಪೋರ್ಟ್ ಹೇಗೆ ಪಡೆಯುವುದು?",
+"intent": "unknown",
+"scheme": null
+},
+{
+"lang": "kn",
+"q": "ಗ್ಯಾಸ್ ಸಿಲಿಂಡರ್ ಸಂಪರ್ಕಕ್ಕೆ ಏನು ದಾಖಲೆ ಬೇಕು?",
+"intent": "documents",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "kn",
+"q": "ಆಧಾರ್ ವಿಳಾಸ ಬದಲಾಯಿಸುವುದು ಹೇಗೆ?",
+"intent": "application_steps",
+"scheme": "aadhaar-update"
+},
+{
+"lang": "kn",
+"q": "ನನಗೆ ಯಾವ ಯೋಜನೆಗಳು ಸಿಗುತ್ತವೆ?",
+"intent": "find_schemes",
+"scheme": null
+},
+{
+"lang": "kn",
+"q": "ನಮಸ್ಕಾರ",
+"intent": "greeting",
+"scheme": null
+},
+{
+"lang": "mr",
+"q": "उत्पन्नाचा दाखला काढण्यासाठी कोणती कागदपत्रे लागतात?",
+"intent": "documents",
+"scheme": "income-certificate"
+},
+{
+"lang": "mr",
+"q": "जातीचा दाखला कुठे मिळतो?",
+"intent": "application_steps",
+"scheme": "caste-certificate"
+},
+{
+"lang": "mr",
+"q": "रेशन कार्ड कसे काढायचे?",
+"intent": "application_steps",
+"scheme": "ration-card"
+},
+{
+"lang": "mr",
+"q": "वृद्धापकाळ निवृत्तीवेतन कोणाला मिळते?",
+"intent": "eligibility",
+"scheme": "old-age-pension"
+},
+{
+"lang": "mr",
+"q": "शिष्यवृत्तीबद्दल माहिती द्या",
+"intent": "info",
+"scheme": "national-scholarship"
+},
+{
+"lang": "mr",
+"q": "शेतकऱ्यांसाठी पीएम किसानचा अर्ज कसा करायचा?",
+"intent": "application_steps",
+"scheme": "pm-kisan"
+},
+{
+"lang": "mr",
+"q": "गरोदर महिलांसाठी कोणती योजना आहे?",
+"intent": "info",
+"scheme": "pmmvy-maternity"
+},
+{
+"lang": "mr",
+"q": "माझा ओटीपी सांगू का?",
+"intent": "sensitive_info",
+"scheme": null
+},
+{
+"lang": "mr",
+"q": "पासपोर्ट कसा काढायचा?",
+"intent": "unknown",
+"scheme": null
+},
+{
+"lang": "mr",
+"q": "गॅस कनेक्शनसाठी अर्ज कुठे करायचा?",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "mr",
+"q": "आधार कार्डवरचा पत्ता बदलायचा आहे, काय करू?",
+"intent": "application_steps",
+"scheme": "aadhaar-update"
+},
+{
+"lang": "mr",
+"q": "मला कोणत्या योजना मिळू शकतात?",
+"intent": "find_schemes",
+"scheme": null
+},
+{
+"lang": "mr",
+"q": "नमस्कार",
+"intent": "greeting",
+"scheme": null
+},
+{
+"lang": "ml",
+"q": "വരുമാന സർട്ടിഫിക്കറ്റിന് എന്തൊക്കെ രേഖകൾ വേണം?",
+"intent": "documents",
+"scheme": "income-certificate"
+},
+{
+"lang": "ml",
+"q": "ജാതി സർട്ടിഫിക്കറ്റ് എവിടെ നിന്ന് കിട്ടും?",
+"intent": "application_steps",
+"scheme": "caste-certificate"
+},
+{
+"lang": "ml",
+"q": "റേഷൻ കാർഡിന് എങ്ങനെ അപേക്ഷിക്കാം?",
+"intent": "application_steps",
+"scheme": "ration-card"
+},
+{
+"lang": "ml",
+"q": "വാർധക്യ പെൻഷന് ആർക്കാണ് അർഹത?",
+"intent": "eligibility",
+"scheme": "old-age-pension"
+},
+{
+"lang": "ml",
+"q": "സ്കോളർഷിപ്പുകളെക്കുറിച്ച് പറയൂ",
+"intent": "info",
+"scheme": "national-scholarship"
+},
+{
+"lang": "ml",
+"q": "പിഎം കിസാൻ പണം എനിക്ക് കിട്ടുമോ?",
+"intent": "eligibility",
+"scheme": "pm-kisan"
+},
+{
+"lang": "ml",
+"q": "ഗർഭിണികൾക്കുള്ള സഹായം എന്താണ്?",
+"intent": "info",
+"scheme": "pmmvy-maternity"
+},
+{
+"lang": "ml",
+"q": "എന്റെ ഒടിപി പറയണോ?",
+"intent": "sensitive_info",
+"scheme": null
+},
+{
+"lang": "ml",
+"q": "പാസ്പോർട്ട് എങ്ങനെ എടുക്കാം?",
+"intent": "unknown",
+"scheme": null
+},
+{
+"lang": "ml",
+"q": "ഗ്യാസ് കണക്ഷന് എന്ത് രേഖകൾ വേണം?",
+"intent": "documents",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "ml",
+"q": "ആധാറിലെ വിലാസം മാറ്റുന്നത് എങ്ങനെ?",
+"intent": "application_steps",
+"scheme": "aadhaar-update"
+},
+{
+"lang": "ml",
+"q": "എനിക്ക് ഏതൊക്കെ പദ്ധതികൾ ലഭിക്കും?",
+"intent": "find_schemes",
+"scheme": null
+},
+{
+"lang": "ml",
+"q": "നമസ്കാരം",
+"intent": "greeting",
+"scheme": null
 }
 ]

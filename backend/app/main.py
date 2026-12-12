@@ -2,18 +2,17 @@ import io
 import logging
 import os
 import threading
-from collections import Counter
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from functools import lru_cache
 
-from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
-from . import accuracy, assistant, eligibility, plan
+from . import accuracy, analytics, assistant, eligibility, plan
+from .assistant import Lang
 
 log = logging.getLogger("bhashabuddy")
 logging.basicConfig(level=logging.INFO)
@@ -29,7 +28,6 @@ ALLOWED_ORIGIN_REGEX = os.getenv("ALLOWED_ORIGIN_REGEX") or None  # e.g. https:/
 stt = {"status": "disabled" if not WHISPER_ENABLED else "loading", "model": None}
 # ponytail: one transcription at a time keeps memory flat on a small free host; use a worker pool if traffic grows.
 stt_lock = threading.Lock()
-feedback_counts: Counter = Counter()
 
 
 def load_whisper() -> None:
@@ -57,10 +55,9 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Session"],
 )
 
-Lang = Literal["en", "hi", "te"]
 
 
 class ChatContext(BaseModel):
@@ -71,6 +68,8 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     language: Lang = "en"
     context: ChatContext | None = None
+    voice: bool = False  # asked by voice; counted for analytics only
+    replay: bool = False  # the same question re-asked in another language; not counted again
 
     @field_validator("message")
     @classmethod
@@ -140,10 +139,23 @@ def _tts_available() -> bool:
     return True
 
 
+@app.get("/api/analytics")
+def usage(days: int = Query(14, ge=1, le=90)) -> dict:
+    """App-wide usage counts for the analytics dashboard. Counts only, no text."""
+    return analytics.summary(days)
+
+
 @app.post("/api/chat")
-def chat(req: ChatRequest):
+def chat(req: ChatRequest, x_session: str | None = Header(None)):
     last = req.context.last_scheme_id if req.context else None
-    return assistant.respond(req.message, req.language, last)
+    res = assistant.respond(req.message, req.language, last)
+    scheme = res.get("scheme")
+    if not req.replay:
+        analytics.record(("chat", "all"), ("language", res["language"]), ("intent", res["intent"]),
+                         *([("voice", "all")] if req.voice else []),
+                         *([("service", scheme["id"]), ("topic", f"{scheme['id']}|{res['intent']}")] if scheme else []),
+                         session=x_session)
+    return res
 
 
 def _transcribe(data: bytes, language: str) -> dict:
@@ -178,8 +190,9 @@ async def transcribe(audio: UploadFile = File(...), language: Lang = Form("en"))
 
 
 @app.post("/api/eligibility", response_model=eligibility.EligibilityResult)
-def find_eligible(profile: eligibility.Profile) -> eligibility.EligibilityResult:
-    # The profile is used for this answer only; nothing is stored or logged.
+def find_eligible(profile: eligibility.Profile, x_session: str | None = Header(None)) -> eligibility.EligibilityResult:
+    # The profile is used for this answer only; only the count of finder runs is kept.
+    analytics.record(("finder", "all"), session=x_session)
     return eligibility.find(profile)
 
 
@@ -214,8 +227,8 @@ def visit_plan(req: plan.PlanRequest) -> plan.Plan:
 
 @app.post("/api/feedback")
 def feedback(req: FeedbackRequest):
-    # Only counts are kept, in memory. No message text or personal data is stored.
-    feedback_counts["helpful" if req.helpful else "not_helpful"] += 1
+    # Only counts are kept. No message text or personal data is stored.
+    analytics.record(("feedback", "helpful" if req.helpful else "not_helpful"))
     return {"status": "received"}
 
 

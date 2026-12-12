@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, Loader2, MapPin, Printer, Share2, Square, Volume2 } from "lucide-react";
-import { api, type VisitPlanData } from "./api";
+import { api, type PlanRequest, type VisitPlanData } from "./api";
 import type { Lang, Strings } from "./i18n";
 import { speakAsync, stopSpeaking } from "./voice";
 
@@ -9,22 +9,22 @@ import { speakAsync, stopSpeaking } from "./voice";
  * One trip for every scheme the family may get: certificates to get first, then where to apply,
  * and one combined list of papers to carry. Printable, and shareable on WhatsApp (no personal details).
  */
-export function VisitPlan({ lang, t, schemeIds, onClose }: { lang: Lang; t: Strings; schemeIds: string[]; onClose: () => void }) {
+export function VisitPlan({ lang, t, request, onClose }: { lang: Lang; t: Strings; request: PlanRequest; onClose: () => void }) {
   const [plan, setPlan] = useState<VisitPlanData | null>(null);
   const [failed, setFailed] = useState(false);
   const [have, setHave] = useState<Set<number>>(new Set());
   const [speaking, setSpeaking] = useState(false);
   const run = useRef<AbortController | null>(null);
 
-  const ids = schemeIds.join(","); // a new array arrives on every parent render; refetch only when the schemes change
+  const key = JSON.stringify(request); // a new object arrives on every parent render; refetch only when it changes
   useEffect(() => {
     let live = true;
-    api.plan(ids.split(","), lang).then((p) => live && setPlan(p)).catch(() => live && setFailed(true));
+    api.plan(JSON.parse(key) as PlanRequest, lang).then((p) => live && setPlan(p)).catch(() => live && setFailed(true));
     return () => {
       live = false;
       run.current?.abort();
     };
-  }, [ids, lang]);
+  }, [key, lang]);
 
   const first = plan?.steps.filter((s) => s.kind === "first") ?? [];
   const apply = plan?.steps.filter((s) => s.kind === "apply") ?? [];
@@ -33,7 +33,7 @@ export function VisitPlan({ lang, t, schemeIds, onClose }: { lang: Lang; t: Stri
     ? [
         t.planTitle + ".",
         ...first.map((s, i) => `${i + 1}. ${t.planFirst}: ${s.name}. ${s.where}.`),
-        ...apply.map((s, i) => `${first.length + i + 1}. ${t.planApply}: ${s.name}. ${s.where}.`),
+        ...apply.map((s, i) => `${first.length + i + 1}. ${t.planApply}: ${s.who ? `${s.who}, ` : ""}${s.name}. ${s.where}.`),
         `${t.planCarry}: ${plan.documents.map((d) => d.text).join(", ")}.`,
       ].join("\n")
     : "";
@@ -55,7 +55,7 @@ export function VisitPlan({ lang, t, schemeIds, onClose }: { lang: Lang; t: Stri
     ? [
         `${t.planTitle} (BhashaBuddy)`,
         ...first.map((s, i) => `${i + 1}. ${t.planFirst}: ${s.name}`),
-        ...apply.map((s, i) => `${first.length + i + 1}. ${t.planApply}: ${s.name}`),
+        ...apply.map((s, i) => `${first.length + i + 1}. ${t.planApply}: ${s.who ? `${s.who}: ` : ""}${s.name}`),
         "",
         `${t.planCarry}:`,
         ...plan.documents.map((d) => `• ${d.text}`),
@@ -92,11 +92,14 @@ export function VisitPlan({ lang, t, schemeIds, onClose }: { lang: Lang; t: Stri
 
             <ol className="mt-6 space-y-3">
               {[...first, ...apply].map((s, i) => (
-                <li key={s.scheme_id} className={`flex gap-4 rounded-2xl p-4 ${s.kind === "first" ? "bg-saffron-soft" : "bg-brand-soft/60"}`}>
+                <li key={`${s.who ?? ""}-${s.scheme_id}`} className={`flex gap-4 rounded-2xl p-4 ${s.kind === "first" ? "bg-saffron-soft" : "bg-brand-soft/60"}`}>
                   <span className={`grid size-9 shrink-0 place-items-center rounded-full font-bold text-white ${s.kind === "first" ? "bg-saffron-deep" : "bg-brand"}`}>{i + 1}</span>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted">{s.kind === "first" ? t.planFirst : t.planApply}</p>
-                    <p className="text-lg font-bold leading-snug">{s.name}</p>
+                    <p className="text-lg font-bold leading-snug">
+                      {s.who && <span className="mr-2 inline-block rounded-full bg-white px-2.5 py-0.5 align-middle text-sm font-semibold text-brand ring-1 ring-brand/20">{s.who}</span>}
+                      {s.name}
+                    </p>
                     {s.needed_for.length > 0 && <p className="mt-0.5 text-sm text-[#7a4510]">{t.planNeededFor}: {s.needed_for.join(", ")}</p>}
                     <p className="mt-1.5 flex items-start gap-1.5 text-sm text-muted"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />{s.where}</p>
                   </div>
@@ -114,7 +117,9 @@ export function VisitPlan({ lang, t, schemeIds, onClose }: { lang: Lang; t: Stri
                     <span aria-hidden className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-saffron ${have.has(i) ? "border-brand bg-brand text-white" : "border-black/25"}`}>{have.has(i) && <Check className="size-5" />}</span>
                     <span>
                       <span className="block text-lg leading-snug">{d.text}</span>
-                      {d.for.length > 1 && <span className="mt-0.5 block text-sm font-medium text-brand">{t.planSharedBy.replace("{n}", String(d.for.length))}</span>}
+                      {request.members ? (
+                        <span className="mt-0.5 block text-sm font-medium text-brand">{[...new Set(d.for.map((f) => f.split(":")[0]))].join(", ")}</span>
+                      ) : d.for.length > 1 && <span className="mt-0.5 block text-sm font-medium text-brand">{t.planSharedBy.replace("{n}", String(d.for.length))}</span>}
                     </span>
                   </label>
                 </li>

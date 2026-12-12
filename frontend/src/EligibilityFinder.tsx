@@ -1,32 +1,43 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BadgeCheck, Route, ClipboardCheck, ExternalLink, HelpCircle, Loader2, Mic, RotateCcw, Square, Volume2, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, ClipboardCheck, ExternalLink, HelpCircle, Loader2, Mic, RotateCcw, Route, Square, UserPlus, Users, Volume2, X } from "lucide-react";
 import { api, ApiError, type EligibilityResult, type Profile } from "./api";
 import type { Lang, Strings } from "./i18n";
-import { classifyYesNo, formatDate, isSkip, parseAge, parseGender, parseOccupation } from "./text";
+import { classifyYesNo, formatDate, genderOf, isSkip, parseAge, parseGender, parseOccupation, parseRelation, type Relation } from "./text";
 import { listenOnce, speakAsync, type VoiceMode } from "./voice";
 import { VisitPlan } from "./VisitPlan";
 
-type Key = keyof Profile;
-/** undefined = not asked yet; null = "I don't know" (never excludes a scheme). */
-type Answers = Partial<Profile>;
+type Key = keyof Profile | "who";
+/** undefined = not asked yet; null = "I don't know" (never excludes a scheme). `who` is never sent to the server. */
+type Answers = Partial<Profile> & { who?: Relation | null };
+type Value = Answers[Key];
+/** A family member already checked: who, the label shown on the plan, and their results. */
+type Member = { label: string; result: EligibilityResult };
 type Busy = "speaking" | "listening" | "loading" | null;
 
 /** The questions still relevant to these answers, in order. Pregnancy is skipped for men and outside 15 to 50. */
 function questions(a: Answers): Key[] {
   const askPregnant = a.gender !== "male" && a.gender !== "other" && (a.age == null || (a.age >= 15 && a.age <= 50));
-  return ["age", "gender", ...(askPregnant ? (["pregnant"] as Key[]) : []), "occupation", "low_income"];
+  return ["who", "age", "gender", ...(askPregnant ? (["pregnant"] as Key[]) : []), "occupation", "low_income"];
 }
 const nextKey = (a: Answers) => questions(a).find((k) => !(k in a));
 
 /** A spoken answer for one question. undefined = not understood. */
-function parse(key: Key, text: string): Profile[Key] | undefined {
+function parse(key: Key, text: string): Value | undefined {
   if (!text.trim()) return undefined;
   if (isSkip(text)) return null;
+  if (key === "who") return parseRelation(text) ?? undefined;
   if (key === "age") return parseAge(text) ?? undefined;
   if (key === "gender") return parseGender(text) ?? undefined;
   if (key === "occupation") return parseOccupation(text) ?? undefined;
   const yn = classifyYesNo(text);
   return yn === null ? undefined : yn === "yes";
+}
+
+/** Record an answer. Choosing "mother" or "son" also answers the gender question. */
+function withAnswer(a: Answers, key: Key, value: Value): Answers {
+  const next = { ...a, [key]: value };
+  const g = key === "who" && value ? genderOf(value as Relation) : undefined;
+  return g && !("gender" in a) ? { ...next, gender: g } : next;
 }
 
 /**
@@ -43,6 +54,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   const [result, setResult] = useState<EligibilityResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
+  const [members, setMembers] = useState<Member[]>([]); // family mode: people already checked
   const run = useRef<AbortController | null>(null);
 
   useEffect(() => () => run.current?.abort(), []);
@@ -79,7 +91,8 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   async function finish(a: Answers, speak: boolean, signal: AbortSignal) {
     setBusy("loading");
     try {
-      const r = await api.eligibility(a, lang);
+      const { who: _who, ...profile } = a; // who it is for stays on the phone
+      const r = await api.eligibility(profile, lang);
       if (signal.aborted) return;
       setResult(r);
       setBusy(null);
@@ -95,7 +108,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   async function voiceLoop(start: Answers, signal: AbortSignal) {
     let a = start;
     for (let key = nextKey(a); key; key = nextKey(a)) {
-      let value: Profile[Key] | undefined;
+      let value: Value | undefined;
       for (let attempt = 0; attempt < 2 && value === undefined; attempt++) {
         await say(t.efQ[key], signal);
         if (signal.aborted) return;
@@ -115,7 +128,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
         await say(t.efNotUnderstood, signal);
         return;
       }
-      a = { ...a, [key]: value };
+      a = withAnswer(a, key, value);
       setAnswers(a);
     }
     await finish(a, true, signal);
@@ -126,9 +139,9 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
     voiceLoop(answers, begin());
   };
 
-  const answer = (key: Key, value: Profile[Key]) => {
+  const answer = (key: Key, value: Value) => {
     const signal = begin();
-    const a = { ...answers, [key]: value };
+    const a = withAnswer(answers, key, value);
     setAnswers(a);
     if (!nextKey(a)) finish(a, voiceOn, signal);
     else if (voiceOn) voiceLoop(a, signal);
@@ -136,16 +149,38 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
 
   const restart = () => {
     stop();
+    setMembers([]);
     setAnswers({});
     setAgeText("");
     setResult(null);
     setNotice(null);
   };
 
+  // Label for the person just checked: "Mother", or "Daughter 2" for a second daughter.
+  const labelFor = (who: Relation | null | undefined, taken: string[]) => {
+    const base = who ? t.efWho[who] : t.efWho.other;
+    let label = base;
+    for (let n = 2; taken.includes(label); n++) label = `${base} ${n}`;
+    return label;
+  };
+  const currentLabel = labelFor(answers.who, members.map((m) => m.label));
+  const family = result ? [...members, { label: currentLabel, result }] : members;
+
+  const addMember = () => {
+    if (!result) return;
+    setMembers(family);
+    setAnswers({});
+    setAgeText("");
+    setResult(null);
+    if (voiceOn) voiceLoop({}, begin());
+    else stop();
+  };
+
   const key = nextKey(answers);
   const qs = questions(answers);
   const voiceAvailable = voiceMode !== "none";
-  const options: Record<Exclude<Key, "age">, { label: string; value: Profile[Key] }[]> = {
+  const options: Record<Exclude<Key, "age">, { label: string; value: Value }[]> = {
+    who: (["me", "mother", "father", "wife", "husband", "son", "daughter", "other"] as Relation[]).map((r) => ({ label: t.efWho[r], value: r })),
     gender: [{ label: t.efOpt.female, value: "female" }, { label: t.efOpt.male, value: "male" }, { label: t.efOpt.other, value: "other" }],
     pregnant: [{ label: t.efOpt.yes, value: true }, { label: t.efOpt.no, value: false }],
     occupation: [
@@ -175,11 +210,25 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
                 <button onClick={restart} className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3 text-sm font-semibold"><RotateCcw className="size-4" aria-hidden />{t.efRestart}</button>
               </div>
             </div>
+            {(members.length > 0 || answers.who) && <p className="-mt-2 font-semibold text-brand">{t.efFor.replace("{who}", currentLabel)}</p>}
             <p className="text-muted" role="status">{result.message}</p>
-            {result.matches.length > 0 && (
+            {members.length > 0 && (
+              <div className="rounded-3xl bg-white/80 p-4 shadow-card ring-1 ring-black/5">
+                <p className="flex items-center gap-2 text-sm font-semibold text-muted"><Users className="size-4" aria-hidden />{t.efFamily}</p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {family.map((m) => (
+                    <li key={m.label} className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-semibold text-brand">{m.label} · {m.result.matches.length}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <button onClick={addMember} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white font-semibold text-brand shadow-card ring-1 ring-brand/20 hover:bg-brand-soft">
+              <UserPlus className="size-5" aria-hidden />{t.efAddMember}
+            </button>
+            {family.some((m) => m.result.matches.length > 0) && (
               <button onClick={() => { stop(); setPlanOpen(true); }} className="flex w-full items-center gap-3 rounded-3xl bg-linear-to-br from-saffron to-saffron-deep p-4 text-left text-white shadow-glow-saffron transition hover:-translate-y-0.5 hover:brightness-105">
                 <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20"><Route className="size-6" aria-hidden /></span>
-                <span className="text-lg font-bold leading-snug">{t.planCta}</span>
+                <span className="text-lg font-bold leading-snug">{members.length > 0 ? t.planFamilyCta : t.planCta}</span>
               </button>
             )}
             {result.matches.map((m) => (
@@ -265,7 +314,12 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
         )}
         {notice && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{notice}</p>}
       </div>
-      {planOpen && result && <VisitPlan lang={lang} t={t} schemeIds={result.matches.map((m) => m.scheme_id)} onClose={() => setPlanOpen(false)} />}
+      {planOpen && result && (
+        <VisitPlan lang={lang} t={t} onClose={() => setPlanOpen(false)}
+          request={members.length > 0
+            ? { members: family.filter((m) => m.result.matches.length).map((m) => ({ label: m.label, scheme_ids: m.result.matches.map((x) => x.scheme_id) })) }
+            : { scheme_ids: result.matches.map((m) => m.scheme_id) }} />
+      )}
     </div>
   );
 }

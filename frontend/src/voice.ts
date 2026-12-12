@@ -37,7 +37,7 @@ export function getUserMediaError(e: unknown): MicError {
 
 const speechCode = (lang: Lang) => LANGS.find((l) => l.code === lang)!.speech;
 
-let audio: { el: HTMLAudioElement; done: () => void; ctrl: AbortController } | null = null;
+let audio: { el: HTMLAudioElement; done: (spoken?: boolean) => void; ctrl: AbortController } | null = null;
 
 /** Stop whatever is being read, by the browser voice or by the server audio. */
 export function stopSpeaking() {
@@ -47,7 +47,7 @@ export function stopSpeaking() {
     audio = null;
     ctrl.abort();
     el.pause();
-    done();
+    done(false);
   }
 }
 
@@ -55,16 +55,16 @@ export function stopSpeaking() {
  * Fallback when the device has no voice for the language (desktop Chrome has no Telugu):
  * the server turns the text into speech. Only the answer text is sent.
  */
-function speakViaServer(text: string, lang: Lang, onDone: () => void) {
+function speakViaServer(text: string, lang: Lang, onDone: (spoken: boolean) => void) {
   const ctrl = new AbortController();
   const el = new Audio();
   let finished = false;
-  const done = () => {
+  const done = (spoken = false) => {
     if (finished) return;
     finished = true;
     if (audio?.el === el) audio = null;
     if (el.src) URL.revokeObjectURL(el.src);
-    onDone();
+    onDone(spoken);
   };
   audio = { el, done, ctrl };
   fetch(`${BASE}/api/tts`, {
@@ -77,15 +77,15 @@ function speakViaServer(text: string, lang: Lang, onDone: () => void) {
     .then((blob) => {
       if (ctrl.signal.aborted) return;
       el.src = URL.createObjectURL(blob);
-      el.onended = done;
-      el.onerror = done;
+      el.onended = () => done(true);
+      el.onerror = () => done(false);
       return el.play();
     })
-    .catch(done);
+    .catch(() => done(false));
 }
 
-/** Speak text with a voice matching the language. Calls onDone when finished, stopped or failed. */
-export function startSpeaking(text: string, lang: Lang, onDone: () => void): SpeakResult {
+/** Speak text with a voice matching the language. Calls onDone when finished, stopped or failed; `spoken` is true only when it played to the end. */
+export function startSpeaking(text: string, lang: Lang, onDone: (spoken: boolean) => void): SpeakResult {
   if (typeof window === "undefined") return "unsupported";
   // Speak line by line: Chrome cuts off single utterances longer than ~15 seconds.
   const lines = text
@@ -100,20 +100,20 @@ export function startSpeaking(text: string, lang: Lang, onDone: () => void): Spe
   const voice = voices.find((v) => norm(v) === target) ?? voices.find((v) => norm(v).startsWith(lang));
   // Never read Telugu or Hindi text with an English voice (gibberish): use the server voice instead.
   if (!voice && (lang !== "en" || voices.length === 0)) {
-    if (!lines.length) onDone();
+    if (!lines.length) onDone(false);
     else speakViaServer(lines.join("\n"), lang, onDone);
     return "ok";
   }
 
   let finished = false;
-  const finish = () => {
+  const finish = (spoken: boolean) => {
     if (!finished) {
       finished = true;
-      onDone();
+      onDone(spoken);
     }
   };
   if (!lines.length) {
-    finish();
+    finish(false);
     return "ok";
   }
   lines.forEach((line, i) => {
@@ -121,8 +121,8 @@ export function startSpeaking(text: string, lang: Lang, onDone: () => void): Spe
     if (voice) u.voice = voice;
     u.lang = voice?.lang ?? target;
     u.rate = 0.95;
-    if (i === lines.length - 1) u.onend = finish;
-    u.onerror = finish;
+    if (i === lines.length - 1) u.onend = () => finish(true);
+    u.onerror = () => finish(false);
     speechSynthesis.speak(u);
   });
   return "ok";

@@ -146,14 +146,22 @@ export function useSpeech() {
     };
   }, [supported]);
 
+  // Each speak() gets a number; stop() or a newer speak() makes it stale, so onDone knows it was cut off.
+  const seq = useRef(0);
   const stop = useCallback(() => {
+    seq.current++;
     stopSpeaking();
     setSpeakingId(null);
   }, [supported]);
 
+  /** `onDone(true)` only when the text was heard to the end: not stopped, replaced or failed. */
   const speak = useCallback(
-    (id: string, text: string, lang: Lang): SpeakResult => {
-      const result = startSpeaking(text, lang, () => setSpeakingId((cur) => (cur === id ? null : cur)));
+    (id: string, text: string, lang: Lang, onDone?: (finished: boolean) => void): SpeakResult => {
+      const mine = ++seq.current;
+      const result = startSpeaking(text, lang, (spoken) => {
+        setSpeakingId((cur) => (cur === id ? null : cur));
+        onDone?.(spoken && seq.current === mine);
+      });
       if (result === "ok") setSpeakingId(id);
       return result;
     },
