@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LANGS, type Lang } from "./i18n";
-import { getUserMediaError, MIME_TYPES, recognitionError, SpeechRecognitionCtor, startSpeaking, type MicError, type Recognition, type SpeakResult } from "./voice";
+import { getUserMediaError, MIME_TYPES, recognitionError, SpeechRecognitionCtor, startSpeaking, stopSpeaking, type MicError, type Recognition, type SpeakResult } from "./voice";
 
 export type { MicError, SpeakResult };
 const MAX_SECONDS = 60;
@@ -142,12 +142,12 @@ export function useSpeech() {
     speechSynthesis.addEventListener("voiceschanged", noop);
     return () => {
       speechSynthesis.removeEventListener("voiceschanged", noop);
-      speechSynthesis.cancel();
+      stopSpeaking();
     };
   }, [supported]);
 
   const stop = useCallback(() => {
-    if (supported) speechSynthesis.cancel();
+    stopSpeaking();
     setSpeakingId(null);
   }, [supported]);
 

@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   AlertCircle, Check, ClipboardCheck, Copy, Ear, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
   RefreshCw, RotateCcw, SendHorizontal, ShieldCheck, ShoppingBasket, Sprout, Square, ThumbsDown, ThumbsUp, Trash2,
-  PenLine, Volume2, WifiOff, X,
+  PenLine, Sparkles, Volume2, WifiOff, X,
 } from "lucide-react";
 import { CounterKit } from "./CounterKit";
+import { EligibilityFinder } from "./EligibilityFinder";
 import { HandsFree } from "./HandsFree";
 import { api, ApiError, type ChatResponse, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
@@ -40,6 +41,8 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [server, setServer] = useState<ServerState>("checking");
   const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean } | null>(null);
+  // The finder stays open under the counter kit, so closing the kit returns to the results.
+  const [finder, setFinder] = useState<{ voice: boolean } | null>(null);
   const speech = useSpeech();
   const endRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLTextAreaElement>(null);
@@ -162,6 +165,37 @@ export default function App() {
     setTranscript("");
     setPhase("idle");
   };
+  // Switching language re-asks every question in the conversation, so no answer is left in the old language.
+  const langRun = useRef(0);
+  const changeLang = async (next: Lang) => {
+    if (next === lang) return;
+    setLang(next);
+    speech.stop();
+    if (!messages.some((m) => m.role === "assistant")) return;
+    const runId = ++langRun.current;
+    const snapshot = messages;
+    setPhase("thinking");
+    const updated: Msg[] = [];
+    let last: string | undefined;
+    try {
+      for (const [i, m] of snapshot.entries()) {
+        const prev = snapshot[i - 1];
+        if (m.role === "assistant" && prev?.role === "user") {
+          const data = await api.chat(prev.text, next, last);
+          if (langRun.current !== runId) return; // the user switched again; that run wins
+          last = data.scheme?.id;
+          updated.push({ ...m, data, feedback: undefined });
+        } else {
+          updated.push(m);
+        }
+      }
+      setMessages(updated);
+    } catch {
+      // Offline: keep the old answers rather than a half-translated conversation.
+    } finally {
+      if (langRun.current === runId) setPhase("idle");
+    }
+  };
   const clearChat = () => {
     speech.stop();
     setMessages([]);
@@ -175,6 +209,12 @@ export default function App() {
     cancelVoice();
     setOverlay(o);
   };
+  const openFinder = (voice: boolean) => {
+    speech.stop();
+    cancelVoice();
+    setOverlay(null);
+    setFinder({ voice });
+  };
   const micDisabled = phase === "thinking" || phase === "transcribing";
   const onMic = () => {
     if (speech.speakingId) return speech.stop();
@@ -184,7 +224,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header t={t} lang={lang} setLang={setLang} server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} />
+      <Header t={t} lang={lang} setLang={changeLang}server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-40 pt-4">
         <p role="note" className="flex items-start gap-2 rounded-2xl border border-saffron/30 bg-saffron-soft px-4 py-3 text-sm text-[#7a4510]">
@@ -193,7 +233,7 @@ export default function App() {
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} />
+          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -220,6 +260,7 @@ export default function App() {
                   onSpeak={() => (speech.speakingId === m.id ? speech.stop() : speakMsg(m.id, m.data))}
                   onAsk={ask}
                   onKit={(form) => m.data.scheme && openOverlay({ kind: "kit", schemeId: m.data.scheme.id, form })}
+                  onFinder={() => openFinder(false)}
                   onFeedback={(helpful) => {
                     api.feedback(helpful, m.data.intent, m.data.scheme?.id);
                     setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, feedback: helpful } : x)));
@@ -300,7 +341,10 @@ export default function App() {
         )}
       </Dock>
 
-      {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} />}
+      {finder && (
+        <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
+      )}
+      {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} onFinder={() => openFinder(true)} />}
       {overlay?.kind === "kit" && (
         <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
       )}
@@ -355,7 +399,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree }: { t
   );
 }
 
-function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void }) {
+function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -384,6 +428,14 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
         </div>
       </section>
 
+      <button onClick={onFinder} className="mb-6 flex w-full items-center gap-4 rounded-3xl bg-saffron p-4 text-left text-white shadow-md transition hover:brightness-95">
+        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Sparkles className="size-7" aria-hidden /></span>
+        <span className="min-w-0">
+          <span className="block text-lg font-bold leading-snug">{t.efTitle}</span>
+          <span className="block text-sm text-white/90">{t.efHint}</span>
+        </span>
+      </button>
+
       <section aria-labelledby="try" className="mt-2">
         <h3 id="try" className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{t.tryAsking}</h3>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -410,7 +462,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
   );
 }
 
-function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onKit: (form: boolean) => void; onFeedback: (h: boolean) => void }) {
+function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onKit: (form: boolean) => void; onFinder: () => void; onFeedback: (h: boolean) => void }) {
   const { data } = msg;
   const [copied, setCopied] = useState(false);
   // Source is shown as a link below, so drop the plain-text line from the body.
@@ -448,6 +500,11 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFeedback }: 
             <PenLine className="size-5 shrink-0" aria-hidden />{t.fillForm}
           </button>
         </div>
+      )}
+      {data.intent === "find_schemes" && (
+        <button onClick={onFinder} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-saffron px-3 py-2 font-semibold text-white hover:brightness-95">
+          <Sparkles className="size-5 shrink-0" aria-hidden />{t.efTitle}
+        </button>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-black/5 pt-3">
         <Action onClick={onSpeak} label={speaking ? t.stopListening : t.listen} active={speaking}>{speaking ? <Square className="size-3.5 fill-current" /> : <Volume2 className="size-4" />}</Action>

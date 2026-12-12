@@ -1,7 +1,7 @@
 import type { Lang } from "./i18n";
 
 // Production must set VITE_API_BASE_URL; localhost is only a dev fallback.
-const BASE = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "")).replace(/\/$/, "");
+export const BASE = (import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? "http://localhost:8000" : "")).replace(/\/$/, "");
 
 export type SttStatus = "ready" | "loading" | "disabled" | "error";
 
@@ -25,6 +25,32 @@ export interface SchemeDetail {
   required_documents: string[];
   application_steps: string[];
   official_source: string | null;
+}
+
+/** Answers for the eligibility finder. null = the user said "I don't know"; it never excludes a scheme. */
+export interface Profile {
+  age: number | null;
+  gender: "female" | "male" | "other" | null;
+  occupation: "student" | "farmer" | "worker" | "homemaker" | "other" | null;
+  low_income: boolean | null;
+  pregnant: boolean | null;
+}
+
+export interface EligibilityMatch {
+  scheme_id: string;
+  name: string;
+  status: "likely" | "maybe";
+  reasons: string[];
+  to_confirm: (keyof Profile)[];
+  related: { scheme_id: string; name: string }[];
+  official_source: string | null;
+  last_verified: string | null;
+}
+
+export interface EligibilityResult {
+  matches: EligibilityMatch[];
+  message: string;
+  disclaimer: string;
 }
 
 export class ApiError extends Error {
@@ -64,6 +90,15 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, language, context: { last_scheme_id: lastSchemeId ?? null } }),
     }),
+  eligibility: async (profile: Partial<Profile>, language: Lang) => {
+    const r = await request<EligibilityResult>("/api/eligibility", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...profile, language }),
+    });
+    if (!Array.isArray(r?.matches) || typeof r.message !== "string") throw new ApiError("", 500);
+    return r;
+  },
   transcribe: (audio: Blob, language: Lang) => {
     const form = new FormData();
     form.append("audio", audio, "recording." + (audio.type.includes("mp4") ? "mp4" : audio.type.includes("ogg") ? "ogg" : "webm"));

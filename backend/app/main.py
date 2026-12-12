@@ -6,12 +6,14 @@ from collections import Counter
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from functools import lru_cache
+
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
-from . import assistant
+from . import assistant, eligibility
 
 log = logging.getLogger("bhashabuddy")
 logging.basicConfig(level=logging.INFO)
@@ -78,6 +80,11 @@ class ChatRequest(BaseModel):
         return v.strip()
 
 
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    language: Lang = "en"
+
+
 class FeedbackRequest(BaseModel):
     helpful: bool
     intent: str | None = Field(default=None, max_length=40)
@@ -138,6 +145,35 @@ async def transcribe(audio: UploadFile = File(...), language: Lang = Form("en"))
     except Exception:
         log.exception("Transcription failed")
         raise HTTPException(422, "Could not understand the recording. Please try again or type your question.")
+
+
+@app.post("/api/eligibility", response_model=eligibility.EligibilityResult)
+def find_eligible(profile: eligibility.Profile) -> eligibility.EligibilityResult:
+    # The profile is used for this answer only; nothing is stored or logged.
+    return eligibility.find(profile)
+
+
+@lru_cache(maxsize=64)  # replaying the same answer (demo, "listen again") costs nothing
+def _synthesise(text: str, language: str) -> bytes:
+    from gtts import gTTS  # imported here so a missing package only disables this endpoint
+
+    buf = io.BytesIO()
+    gTTS(text, lang=language, tld="co.in").write_to_fp(buf)
+    return buf.getvalue()
+
+
+@app.post("/api/tts")
+async def tts(req: TtsRequest) -> Response:
+    """Read-aloud fallback for devices with no voice for the language (desktop Chrome has no Telugu).
+    Only the answer text is sent to the speech service, never personal details."""
+    try:
+        audio = await run_in_threadpool(_synthesise, req.text.strip(), req.language)
+    except ImportError:
+        raise HTTPException(503, "Read-aloud is not available on this server.")
+    except Exception:
+        log.exception("Text-to-speech failed")
+        raise HTTPException(502, "Read-aloud is unavailable right now.")
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @app.post("/api/feedback")

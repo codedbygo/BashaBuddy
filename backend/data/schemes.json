@@ -1,6 +1,8 @@
 [
   {
     "id": "national-scholarship",
+    "match": [{"field": "occupation", "in": ["student"]}],
+    "related": ["income-certificate", "caste-certificate", "residence-certificate"],
     "category": "scholarship",
     "keywords": ["scholarship", "scholarships", "nsp", "chatravritti", "vidyarthi", "fee reimbursement", "छात्रवृत्ति", "स्कॉलरशिप", "वजीफा", "స్కాలర్‌షిప్", "స్కాలర్షిప్", "ఉపకార వేతనం", "ఉపకారవేతనం", "chhatravritti", "chatravruthi"],
     "official_source": "https://scholarships.gov.in",
@@ -91,6 +93,8 @@
   },
   {
     "id": "ration-card",
+    "match": [{"field": "low_income", "is": true}],
+    "related": ["income-certificate", "residence-certificate"],
     "category": "food-security",
     "keywords": ["ration card", "ration", "nfsa", "food card", "pds", "राशन कार्ड", "राशन", "రేషన్ కార్డు", "రేషన్", "రేషన్‌కార్డు"],
     "official_source": "https://nfsa.gov.in",
@@ -121,6 +125,8 @@
   },
   {
     "id": "pm-kisan",
+    "match": [{"field": "occupation", "in": ["farmer"]}],
+    "related": ["aadhaar-update"],
     "category": "farmer",
     "keywords": ["farmer", "farmers", "kisan", "pm kisan", "pm-kisan", "agriculture", "farming", "kheti", "किसान", "खेती", "कृषि", "రైతు", "రైతులు", "కిసాన్", "వ్యవసాయ", "వ్యవసాయం", "raitu", "rythu", "raithu", "kisaan"],
     "official_source": null,
@@ -151,6 +157,8 @@
   },
   {
     "id": "old-age-pension",
+    "match": [{"field": "age", "min": 60}, {"field": "low_income", "is": true}],
+    "related": ["income-certificate", "residence-certificate"],
     "category": "pension",
     "keywords": ["pension", "old age", "senior citizen", "elderly", "widow", "disability pension", "nsap", "पेंशन", "वृद्धावस्था", "बुज़ुर्ग", "बुजुर्ग", "विधवा", "పింఛన్", "పింఛను", "పెన్షన్", "వృద్ధాప్య", "వృద్ధులు", "వితంతు", "pinchan", "vruddhapya"],
     "official_source": null,
@@ -181,6 +189,8 @@
   },
   {
     "id": "pmmvy-maternity",
+    "match": [{"field": "gender", "in": ["female"]}, {"field": "pregnant", "is": true}],
+    "related": ["aadhaar-update"],
     "category": "women",
     "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "mother", "women", "woman", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "महिला", "महिलाओं", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మహిళ", "మహిళలు", "మాతృ వందన", "ప్రసూతి", "తల్లి", "garbhini", "mahila"],
     "official_source": "https://pmmvy.wcd.gov.in",

@@ -105,3 +105,57 @@ export function classifyYesNo(text: string): "yes" | "no" | null {
   if (match(YES)) return "yes";
   return null;
 }
+
+// --- Eligibility finder: short spoken answers ---------------------------------------------
+
+const words = (text: string) => text.toLowerCase().normalize("NFC").split(/[\s,.!?।'"]+/).filter(Boolean);
+/** Whole-word match, or a prefix match for words of 3+ letters (Telugu and Hindi add suffixes). */
+const hasWord = (text: string, list: string[]) =>
+  words(text).some((w) => list.some((x) => w === x || (x.length >= 3 && w.startsWith(x))));
+
+const SKIP = ["skip", "know", "unsure", "pata", "maloom", "malum", "maalum", "teliyadu", "teledu", "teliyad",
+  "पता", "मालूम", "తెలియదు", "తెలీదు", "తెలియద"];
+/** "I don't know" / "skip". Checked before yes or no, because "पता नहीं" contains "नहीं". */
+export function isSkip(text: string): boolean {
+  return hasWord(text, SKIP);
+}
+
+const TENS: [number, string[]][] = [
+  [20, ["twenty", "bees", "बीस", "ఇరవై"]], [30, ["thirty", "tees", "तीस", "ముప్పై"]],
+  [40, ["forty", "chalis", "चालीस", "నలభై"]], [50, ["fifty", "pachas", "पचास", "యాభై"]],
+  [60, ["sixty", "saath", "साठ", "aravai", "అరవై"]], [70, ["seventy", "sattar", "सत्तर", "debbai", "డెబ్బై"]],
+  [80, ["eighty", "assi", "अस्सी", "enabhai", "ఎనభై"]], [90, ["ninety", "nabbe", "नब्बे", "tombhai", "తొంభై"]],
+];
+/** Age from "67", "నా వయస్సు ౬౫" or a tens word like "అరవై". null when unclear or not a plausible age. */
+// ponytail: tens words only; speech recognisers usually write ages as digits anyway.
+export function parseAge(text: string): number | null {
+  const d = digitsOnly(text);
+  if (d) {
+    const n = Number(d);
+    return n >= 1 && n <= 120 ? n : null;
+  }
+  return TENS.find(([, list]) => hasWord(text, list))?.[0] ?? null;
+}
+
+const FEMALE = ["woman", "women", "female", "lady", "girl", "mahila", "aurat", "stree", "aada",
+  "महिला", "औरत", "स्त्री", "लड़की", "మహిళ", "ఆడ", "ఆడది", "స్త్రీ", "అమ్మాయి"];
+const MALE = ["man", "men", "male", "boy", "purush", "aadmi", "maga",
+  "पुरुष", "आदमी", "लड़का", "మగ", "మగవాడు", "పురుషుడు", "అబ్బాయి"];
+export function parseGender(text: string): "female" | "male" | null {
+  if (hasWord(text, FEMALE)) return "female"; // first, so "woman" never reads as "man"
+  if (hasWord(text, MALE)) return "male";
+  return null;
+}
+
+const OCCUPATIONS: ["student" | "farmer" | "homemaker" | "worker", string[]][] = [
+  ["student", ["student", "studying", "study", "college", "school", "vidyarthi", "chhatra", "chaduv",
+    "छात्र", "छात्रा", "विद्यार्थी", "पढ़ाई", "पढ़ता", "पढ़ती", "విద్యార్థి", "విద్యార్థిని", "చదువు", "కాలేజీ", "స్కూల్"]],
+  ["farmer", ["farmer", "farming", "farm", "agriculture", "kisan", "kisaan", "raitu", "rythu", "raithu",
+    "किसान", "खेती", "రైతు", "వ్యవసాయం", "కిసాన్"]],
+  ["homemaker", ["homemaker", "housewife", "gruhini", "grihini", "गृहिणी", "గృహిణి"]],
+  ["worker", ["worker", "labour", "labor", "labourer", "daily", "coolie", "kooli", "mazdoor", "job",
+    "मजदूर", "मज़दूर", "नौकरी", "కూలీ", "ఉద్యోగం"]],
+];
+export function parseOccupation(text: string): "student" | "farmer" | "homemaker" | "worker" | null {
+  return OCCUPATIONS.find(([, list]) => hasWord(text, list))?.[0] ?? null;
+}

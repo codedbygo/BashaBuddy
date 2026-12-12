@@ -2,3 +2,5 @@
 fastapi>=0.115,<1
 pydantic>=2.7
 python-multipart>=0.0.9
+# Read-aloud fallback for devices without a Telugu or Hindi voice (no API key).
+gTTS>=2.5

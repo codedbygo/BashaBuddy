@@ -1,5 +1,5 @@
 // Imperative voice helpers shared by the chat, hands-free mode and the form helper.
-import { api } from "./api";
+import { api, BASE } from "./api";
 import { LANGS, type Lang } from "./i18n";
 
 export type MicError = "denied" | "missing" | "unsupported" | "generic";
@@ -37,23 +37,74 @@ export function getUserMediaError(e: unknown): MicError {
 
 const speechCode = (lang: Lang) => LANGS.find((l) => l.code === lang)!.speech;
 
+let audio: { el: HTMLAudioElement; done: () => void; ctrl: AbortController } | null = null;
+
+/** Stop whatever is being read, by the browser voice or by the server audio. */
+export function stopSpeaking() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (audio) {
+    const { el, done, ctrl } = audio;
+    audio = null;
+    ctrl.abort();
+    el.pause();
+    done();
+  }
+}
+
+/**
+ * Fallback when the device has no voice for the language (desktop Chrome has no Telugu):
+ * the server turns the text into speech. Only the answer text is sent.
+ */
+function speakViaServer(text: string, lang: Lang, onDone: () => void) {
+  const ctrl = new AbortController();
+  const el = new Audio();
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    if (audio?.el === el) audio = null;
+    if (el.src) URL.revokeObjectURL(el.src);
+    onDone();
+  };
+  audio = { el, done, ctrl };
+  fetch(`${BASE}/api/tts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: text.slice(0, 2000), language: lang }),
+    signal: ctrl.signal,
+  })
+    .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+    .then((blob) => {
+      if (ctrl.signal.aborted) return;
+      el.src = URL.createObjectURL(blob);
+      el.onended = done;
+      el.onerror = done;
+      return el.play();
+    })
+    .catch(done);
+}
+
 /** Speak text with a voice matching the language. Calls onDone when finished, stopped or failed. */
 export function startSpeaking(text: string, lang: Lang, onDone: () => void): SpeakResult {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return "unsupported";
-  const voices = speechSynthesis.getVoices();
-  const target = speechCode(lang).toLowerCase();
-  const norm = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-").toLowerCase();
-  const voice = voices.find((v) => norm(v) === target) ?? voices.find((v) => norm(v).startsWith(lang));
-  // Never read Telugu or Hindi text with an English voice; it would be gibberish.
-  if (!voice && (lang !== "en" || voices.length === 0)) return "no-voice";
-
-  speechSynthesis.cancel();
+  if (typeof window === "undefined") return "unsupported";
   // Speak line by line: Chrome cuts off single utterances longer than ~15 seconds.
   const lines = text
     .split("\n")
     .filter((l) => !/https?:\/\//.test(l)) // "Official source: https://..." is for reading, not listening
     .map((l) => l.replace(/^[•\-\s]+/, "").trim())
     .filter(Boolean);
+  stopSpeaking();
+  const voices = "speechSynthesis" in window ? speechSynthesis.getVoices() : [];
+  const target = speechCode(lang).toLowerCase();
+  const norm = (v: SpeechSynthesisVoice) => v.lang.replace("_", "-").toLowerCase();
+  const voice = voices.find((v) => norm(v) === target) ?? voices.find((v) => norm(v).startsWith(lang));
+  // Never read Telugu or Hindi text with an English voice (gibberish): use the server voice instead.
+  if (!voice && (lang !== "en" || voices.length === 0)) {
+    if (!lines.length) onDone();
+    else speakViaServer(lines.join("\n"), lang, onDone);
+    return "ok";
+  }
+
   let finished = false;
   const finish = () => {
     if (!finished) {
@@ -94,7 +145,7 @@ export async function speakAsync(text: string, lang: Lang, signal?: AbortSignal)
   return new Promise((resolve) => {
     const result = startSpeaking(text, lang, () => resolve("ok"));
     if (result !== "ok") return resolve(result);
-    signal?.addEventListener("abort", () => speechSynthesis.cancel(), { once: true });
+    signal?.addEventListener("abort", stopSpeaking, { once: true });
   });
 }
 

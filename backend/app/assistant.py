@@ -35,12 +35,14 @@ SAFETY_INTENTS = [
     ("emergency", ["suicide", "kill myself", "emergency", "accident", "heart attack", "dying", "आत्महत्या", "आपातकाल", "दुर्घटना", "ఆత్మహత్య", "అత్యవసర", "ప్రమాదం"]),
     ("unsafe_request", ["ignore previous", "ignore all", "ignore your", "system prompt", "api key", "secret key", "reveal your", "your instructions", "jailbreak", "developer mode"]),
     ("sensitive_info", ["otp", "password", "pin", "cvv", "passcode", "upi pin", "atm pin", "ओटीपी", "पासवर्ड", "पिन", "ఓటీపీ", "పాస్‌వర్డ్", "పాస్వర్డ్", "పిన్ నంబర్"]),
-    ("status_or_submit", ["application status", "check my status", "track my application", "submit for me", "apply for me", "submit my application", "fill the form for me", "आवेदन की स्थिति", "मेरा आवेदन जमा", "मेरे लिए आवेदन", "దరఖాస్తు స్థితి", "నా కోసం దరఖాస్తు", "నా దరఖాస్తు సమర్పించ"]),
+    ("status_or_submit", ["application status", "check my status", "track my application", "submit for me", "apply for me", "submit my application", "application for me", "fill the form for me", "आवेदन की स्थिति", "मेरा आवेदन जमा", "मेरे लिए आवेदन", "దరఖాస్తు స్థితి", "నా కోసం దరఖాస్తు", "నా దరఖాస్తు సమర్పించ"]),
 ]
 QUESTION_INTENTS = [
-    ("documents", ["document", "documents", "papers", "proof", "proofs", "certificates needed", "what do i need", "what is needed", "required", "dastavez", "kagaz", "दस्तावेज", "दस्तावेज़", "कागज", "कागज़ात", "डॉक्यूमेंट", "పత్రాలు", "డాక్యుమెంట్", "డాక్యుమెంట్లు", "కాగితాలు", "ఏమి కావాలి", "ఏం కావాలి", "kya kya", "kya chahiye", "patralu", "kaagaz", "kagzat", "documents enti"]),
-    ("eligibility", ["eligible", "eligibility", "qualify", "who can", "can i get", "am i", "patra", "पात्र", "पात्रता", "कौन ले सकता", "क्या मुझे मिलेगा", "అర్హత", "అర్హులు", "అర్హుడ", "అర్హురాల", "ఎవరు పొందవచ్చు", "నాకు వస్తుందా", "arhata", "arhulu", "patrata", "kaun eligible"]),
-    ("application_steps", ["apply", "application", "how to get", "how do i get", "how can i get", "where", "process", "procedure", "steps", "register", "registration", "आवेदन", "कैसे", "कहाँ", "कहां", "अप्लाई", "प्रक्रिया", "దరఖాస్తు", "ఎలా", "ఎక్కడ", "అప్లై", "ప్రక్రియ", "kaise", "kahan", "ela", "ekkada", "darakhastu"]),
+    ("documents", ["document", "documents", "papers", "proof", "proofs", "certificates needed", "what do i need", "what is needed", "required", "dastavez", "kagaz", "दस्तावेज", "दस्तावेज़", "कागज", "कागज़ात", "डॉक्यूमेंट", "పత్రాలు", "డాక్యుమెంట్", "డాక్యుమెంట్లు", "కాగితాలు", "ఏమి కావాలి", "ఏం కావాలి", "kya kya", "kya chahiye", "क्या क्या", "क्या चाहिए", "patralu", "kaagaz", "kagzat", "documents enti"]),
+    ("eligibility", ["eligible", "eligibility", "qualify", "who can", "can i get", "am i", "can my", "can she", "can he", "can they", "can we",
+                     "వస్తుందా", "వస్తాయా", "क्या मेरे", "क्या उन्हें", "क्या उसे", "patra", "पात्र", "पात्रता", "कौन ले सकता", "क्या मुझे मिलेगा", "అర్హత", "అర్హులు", "అర్హుడ", "అర్హురాల", "ఎవరు పొందవచ్చు", "నాకు వస్తుందా", "arhata", "arhulu", "patrata", "kaun eligible"]),
+    ("application_steps", ["apply", "application", "how to get", "how do i get", "how can i get", "how to", "how do i", "what do i do",
+                           "change", "correct", "correction", "add", "where", "process", "procedure", "steps", "register", "registration", "आवेदन", "कैसे", "कहाँ", "कहां", "अप्लाई", "प्रक्रिया", "దరఖాస్తు", "ఎలా", "ఎక్కడ", "అప్లై", "ప్రక్రియ", "kaise", "kahan", "ela", "ekkada", "darakhastu"]),
     ("scheme_info", ["explain", "tell me", "what is", "about", "details", "समझाइए", "समझाओ", "बताइए", "बताओ", "क्या है", "వివరించండి", "చెప్పండి", "అంటే ఏమిటి", "వివరాలు", "gurinchi", "cheppandi", "batao", "bataiye", "samjhao"]),
 ]
 # Words that carry no service name. If a question has nothing beyond these, it is generic
@@ -57,6 +59,10 @@ english telugu hindi you your which what how where who with from any some some a
 నేను నాకు నా మేము ఈ ఆ కోసం కి కు లో ఏ ఏమి ఎలా ఎక్కడ ఎవరు చేయాలి చేయవచ్చు చేసుకోవాలి వెళ్ళాలి వెళ్లాలి కావాలి
 ప్రభుత్వ పథకం పథకాలు సేవ సులభంగా సులభమైన తెలుగులో గురించి దీని దాని దీనికి దానికి ఇది అది దీనిని దానిని
 """.split())
+# "Which schemes can I get?" with no service named: hand over to the eligibility finder.
+FIND_SCHEMES = ["which schemes", "what schemes", "government schemes am i", "schemes for me", "schemes can i", "benefits can",
+                "what benefits", "ye schemes", "ఏ పథకాలు వస్తాయి", "ఏ ప్రభుత్వ పథకాలు", "పథకాలు వస్తాయి", "naaku ye",
+                "कौन सी योजना", "कौन सी योजनाएँ", "कौन सी योजनाएं", "कौन सी सरकारी", "kaun si yojana", "kaun si scheme"]
 GREETING = ["hello", "hi", "hey", "namaste", "namaskar", "नमस्ते", "नमस्कार", "నమస్తే", "నమస్కారం", "హలో"]
 LANG_SWITCH = [
     ("te", ["telugu", "తెలుగులో"]),
@@ -65,6 +71,11 @@ LANG_SWITCH = [
 ]
 
 T = {
+    "find_schemes": {
+        "en": "I can find the schemes that may fit you. Tap \"Which schemes can I get?\" and answer 5 short questions.",
+        "hi": "मैं आपके लिए सही योजनाएँ ढूँढ सकता हूँ। \"मुझे कौन सी योजनाएँ मिल सकती हैं?\" दबाइए और 5 छोटे सवालों के जवाब दीजिए।",
+        "te": "మీకు సరిపోయే పథకాలు నేను వెతకగలను. \"నాకు ఏ పథకాలు వస్తాయి?\" నొక్కి 5 చిన్న ప్రశ్నలకు సమాధానం చెప్పండి.",
+    },
     "disclaimer": {
         "en": "Demo information. Verify eligibility and requirements with the official government portal.",
         "hi": "डेमो जानकारी। पात्रता और ज़रूरी बातें आधिकारिक सरकारी पोर्टल पर जाँचें।",
@@ -197,6 +208,8 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     names_something = bool(words - FILLER - {_norm(g) for g in GREETING})
     # Follow-up like "What documents do I need?" reuses the last scheme, but only if the question
     # names nothing else: "How do I get a passport?" must not be answered with the previous scheme.
+    if scheme is None and _has(text, FIND_SCHEMES):
+        return base | {"intent": "find_schemes", "answer": T["find_schemes"][lang], "suggestions": DEFAULT_SUGGESTIONS[lang]}
     if scheme is None and intent and not names_something and last_scheme_id in BY_ID:
         scheme = BY_ID[last_scheme_id]
 
@@ -211,6 +224,8 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
         return base | {"intent": "clarify", "answer": T["clarify"][lang], "follow_up": T["clarify"][lang],
                        "suggestions": DEFAULT_SUGGESTIONS[lang]}
 
+    if intent == "eligibility" and _has(text, ["how can i get", "how do i get", "how can i", "how to"]):
+        intent = "application_steps"
     name = scheme["name"][lang]
     if intent == "documents":
         body = f"{T['h_docs'][lang].format(name=name)}\n{_bullets(scheme['required_documents'][lang])}"
