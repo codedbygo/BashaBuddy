@@ -27,3 +27,11 @@ models/
 
 # Usage analytics (counts only), created at runtime
 backend/data/analytics.db
+
+
+
+
+# Personal finale notes
+docs/demo-guide.md
+docs/tech-guide.md
+.~lock.*#
