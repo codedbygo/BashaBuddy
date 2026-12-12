@@ -14,6 +14,7 @@ import { LANGS, STRINGS, type Lang, type Strings } from "./i18n";
 import { addVisit, classifyYesNo, formatDate, readLog } from "./text";
 import { HelperReport } from "./HelperReport";
 import { Analytics } from "./Analytics";
+import { BackButton, useBackToClose } from "./back";
 import { listenOnce, type VoiceMode } from "./voice";
 
 type Msg =
@@ -55,26 +56,16 @@ export default function App() {
   // The finder stays open under the counter kit, so closing the kit returns to the results.
   const [finder, setFinder] = useState<{ voice: boolean } | null>(null);
   const [hoodOpen, setHoodOpen] = useState(false);
-  // #analytics opens the dashboard directly, e.g. on a projector.
-  // Opening adds a history entry, so the browser's Back button (or a phone's back gesture) closes it.
-  const [analyticsOpen, setAnalyticsOpenState] = useState(() => location.hash === "#analytics");
-  const openedHere = useRef(false);
+  // #analytics opens the dashboard directly, e.g. on a projector. Back closes it like every other page.
+  const [analyticsOpen, setAnalyticsOpen] = useState(() => location.hash === "#analytics");
   useEffect(() => {
-    const sync = () => setAnalyticsOpenState(location.hash === "#analytics");
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
+    const onHash = () => location.hash === "#analytics" && setAnalyticsOpen(true); // typed into the address bar
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const setAnalyticsOpen = (open: boolean) => {
-    if (open) {
-      openedHere.current = true;
-      location.hash = "analytics";
-    } else if (openedHere.current) {
-      openedHere.current = false;
-      history.back(); // back to where the user was; hashchange closes the page
-    } else {
-      history.replaceState(null, "", location.pathname + location.search); // opened from a link: just drop the hash
-      setAnalyticsOpenState(false);
-    }
+  const closeAnalytics = () => {
+    if (location.hash) history.replaceState(history.state, "", location.pathname + location.search); // reload should not reopen it
+    setAnalyticsOpen(false);
   };
   // Helper mode: one phone, many citizens. Only per-day counts are kept on the device, never what anyone asked.
   const [helper, setHelper] = useState(() => store.get("bb-helper") === "1");
@@ -129,8 +120,10 @@ export default function App() {
     [speech, t],
   );
 
-  // Asked by voice? Then the follow-up is voice too: read the answer, read the offer ("Shall I tell you how to apply?"),
-  // and listen for yes or no, so someone who cannot read never has to find the Yes button.
+  // Every answer is read aloud with its offer ("Shall I tell you how to apply?"), however the question was asked,
+  // so someone who cannot read hears everything. Once the person has used the mic in this conversation, the offer
+  // is also answered by voice: the mic opens for yes or no. Someone who only types never gets an unexpected mic.
+  const voiceConvo = useRef(false);
   const followRun = useRef<AbortController | null>(null);
   const [followListening, setFollowListening] = useState(false);
   const stopFollow = () => {
@@ -139,12 +132,12 @@ export default function App() {
     setFollowListening(false);
   };
   const askRef = useRef<(text: string, viaVoice?: boolean) => void>(() => {});
-  const voiceTurn = (id: string, data: ChatResponse) => {
+  const voiceTurn = (id: string, data: ChatResponse, listen: boolean) => {
     stopFollow();
     const offer = data.follow_up_query && data.follow_up ? data.follow_up : null;
     // finished is false when reading failed or was stopped, so the mic never opens after an offer nobody heard.
     speakMsg(id, offer && offer !== data.answer ? { ...data, answer: `${data.answer}\n${offer}` } : data, async (finished) => {
-      if (!finished || !offer || voiceMode === "none") return; // stopped, nothing offered, or no mic: the Yes button stays
+      if (!finished || !offer || !listen || voiceMode === "none") return; // stopped, nothing offered, typing only, or no mic: the Yes button stays
       const ctrl = new AbortController();
       followRun.current = ctrl;
       setFollowListening(true);
@@ -179,7 +172,8 @@ export default function App() {
         const id = uid();
         setMessages((m) => [...m, { id, role: "assistant", data }]);
         if (server === "offline") checkHealth();
-        if (viaVoice) voiceTurn(id, data);
+        if (viaVoice) voiceConvo.current = true;
+        voiceTurn(id, data, voiceConvo.current);
       } catch (e) {
         const offline = e instanceof ApiError && e.status === 0;
         if (offline) setServer("offline");
@@ -291,6 +285,7 @@ export default function App() {
       setLog(next);
     }
     newSession(); // the next citizen counts as a new person in analytics
+    voiceConvo.current = false;
     speech.stop();
     stopFollow();
     cancelVoice();
@@ -308,6 +303,7 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
   const clearChat = () => {
+    voiceConvo.current = false;
     speech.stop();
     stopFollow();
     setMessages([]);
@@ -340,7 +336,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <Header t={t} lang={lang} setLang={changeLang}server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} helper={helper} onHelper={toggleHelper} />
+      {messages.length > 0 && <ChatBack onBack={clearChat} />}
+      <Header t={t} lang={lang} setLang={changeLang} onBack={messages.length ? () => history.back() : undefined}server={server === "offline" || server === "checking" || !voiceAvailable ? server : "ready"} onRetry={checkHealth} onClear={messages.length ? clearChat : undefined} onHandsFree={voiceAvailable ? () => openOverlay({ kind: "handsfree" }) : undefined} helper={helper} onHelper={toggleHelper} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-40 pt-4">
         {helper && (
@@ -486,7 +483,7 @@ export default function App() {
       </Dock>
 
       {reportOpen && <HelperReport t={t} lang={lang} log={log} day={today()} onClose={() => setReportOpen(false)} />}
-      {analyticsOpen && <Analytics onClose={() => setAnalyticsOpen(false)} />}
+      {analyticsOpen && <Analytics onClose={closeAnalytics} />}
       {hoodOpen && <UnderTheHood voiceMode={voiceMode} onClose={() => setHoodOpen(false)} />}
       {finder && (
         <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
@@ -499,7 +496,13 @@ export default function App() {
   );
 }
 
-function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helper, onHelper }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void; onHandsFree?: () => void; helper: boolean; onHelper: () => void }) {
+/** While a conversation is open, Back (on screen, browser or phone gesture) returns to the home screen. */
+function ChatBack({ onBack }: { onBack: () => void }) {
+  useBackToClose(onBack);
+  return null;
+}
+
+function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helper, onHelper, onBack }: { t: Strings; lang: Lang; setLang: (l: Lang) => void; server: ServerState; onRetry: () => void; onClear?: () => void; onHandsFree?: () => void; helper: boolean; onHelper: () => void; onBack?: () => void }) {
   const badge = {
     ready: { text: t.voiceReady, cls: "bg-emerald-50 text-emerald-800 ring-emerald-200", dot: "bg-emerald-500" },
     loading: { text: t.voiceLoading, cls: "bg-amber-50 text-amber-800 ring-amber-200", dot: "bg-amber-500 animate-pulse" },
@@ -512,9 +515,9 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helpe
     <header className="sticky top-0 z-20 border-b border-black/5 bg-cream/70 backdrop-blur-xl">
       <div className="mx-auto max-w-2xl space-y-3 px-4 py-3">
         <div className="flex items-center gap-3">
-          <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-lg font-bold leading-tight tracking-tight">BhashaBuddy</h1>
+          {onBack ? <BackButton label={t.back} onClick={onBack} /> : <img src="/favicon.svg" alt="" className="size-10 rounded-xl" />}
+          <div className={`min-w-0 flex-1 ${onBack ? "invisible sm:visible" : ""}`}>
+            <h1 className="truncate text-lg font-bold leading-tight tracking-tight">BhashaBuddy</h1>
             <p className="truncate text-xs text-muted">{t.tagline}</p>
           </div>
           <button onClick={server === "offline" ? onRetry : undefined} className={`inline-flex shrink-0 items-center gap-1.5 rounded-full p-2 text-xs font-medium ring-1 sm:px-2.5 sm:py-1 ${badge.cls}`} title={badge.text} aria-live="polite" tabIndex={server === "offline" ? 0 : -1}>

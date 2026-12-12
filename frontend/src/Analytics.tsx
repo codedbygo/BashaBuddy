@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, BarChart3, Loader2, RefreshCw, X } from "lucide-react";
+import { BarChart3, Loader2, RefreshCw, X } from "lucide-react";
 import { api, type Analytics as Data } from "./api";
 import { Card, ColumnChart, Donut, LineChart, OTHER, SLOT } from "./Charts";
 import { LANGS } from "./i18n";
+import { BackButton, useBackToClose } from "./back";
 
 const INTENT_NAMES: Record<string, string> = {
   documents: "Documents needed", certificate_info: "About a certificate", eligibility: "Who is eligible", application_steps: "How to apply",
@@ -21,6 +22,7 @@ const REFRESH_MS = 10_000; // live during a demo: numbers move as people ask
  */
 export function Analytics({ onClose }: { onClose: () => void }) {
   const [a, setA] = useState<Data | null>(null);
+  const back = useBackToClose(onClose);
   const [failed, setFailed] = useState(false);
   const [names, setNames] = useState<Record<string, string>>({});
 
@@ -45,15 +47,13 @@ export function Analytics({ onClose }: { onClose: () => void }) {
     <div role="dialog" aria-modal="true" aria-label="Analytics" className="fixed inset-0 z-50 overflow-y-auto bg-cream" lang="en">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-2">
-          <button onClick={onClose} className="flex h-10 items-center gap-1.5 rounded-full pl-2 pr-3 font-medium text-brand hover:bg-black/5">
-            <ArrowLeft className="size-5" aria-hidden />Back
-          </button>
+          <BackButton label="Back" onClick={back} />
           <span className="h-6 w-px bg-black/10" aria-hidden />
           <p className="flex items-center gap-2 font-semibold"><BarChart3 className="size-5 text-brand" aria-hidden />Analytics</p>
         </div>
         <div className="flex items-center gap-1">
           <span className="flex items-center gap-1 text-xs text-muted" title="Refreshes every 10 seconds"><RefreshCw className="size-3.5" aria-hidden />Live</span>
-          <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
+          <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
         </div>
       </div>
 

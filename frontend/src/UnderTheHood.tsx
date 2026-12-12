@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, Cpu, Ear, Loader2, Lock, MessageSquareText, ScanSearch, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api, type Stats } from "./api";
 import { LANGS } from "./i18n";
 import type { VoiceMode } from "./voice";
@@ -10,6 +11,7 @@ import type { VoiceMode } from "./voice";
  */
 export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onClose: () => void }) {
   const [stats, setStats] = useState<Stats | null>(null);
+  const back = useBackToClose(onClose);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -36,8 +38,11 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
   return (
     <div role="dialog" aria-modal="true" aria-label="Under the hood" className="fixed inset-0 z-50 overflow-y-auto bg-cream" lang="en">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
-        <p className="flex items-center gap-2 font-semibold"><Sparkles className="size-5 text-brand" aria-hidden />Under the hood</p>
-        <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label="Back" onClick={back} />
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold"><Sparkles className="size-5 shrink-0 text-brand" aria-hidden />Under the hood</p>
+        </div>
+        <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label="Close"><X className="size-5" /></button>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-6 p-4 pb-16">

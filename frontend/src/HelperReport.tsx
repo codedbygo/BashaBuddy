@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BarChart3, Share2, X } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api } from "./api";
 import { LANGS, type Lang, type Strings } from "./i18n";
 import { lastWeek, type HelperLog } from "./text";
@@ -7,6 +8,7 @@ import { lastWeek, type HelperLog } from "./text";
 /** Helper mode's daily report: counts only, drawn as plain bars so it works offline and on any phone. */
 export function HelperReport({ t, lang, log, day, onClose }: { t: Strings; lang: Lang; log: HelperLog; day: string; onClose: () => void }) {
   const [names, setNames] = useState<Record<string, string>>({});
+  const back = useBackToClose(onClose);
   useEffect(() => {
     api.schemeNames(lang).then(setNames).catch(() => setNames({})); // ids are shown if the server is unreachable
   }, [lang]);
@@ -29,8 +31,11 @@ export function HelperReport({ t, lang, log, day, onClose }: { t: Strings; lang:
   return (
     <div role="dialog" aria-modal="true" aria-label={t.report} className="fixed inset-0 z-50 overflow-y-auto bg-cream">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
-        <p className="flex items-center gap-2 font-semibold"><BarChart3 className="size-5 text-brand" aria-hidden />{t.report}</p>
-        <button onClick={onClose} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label={t.back} onClick={back} />
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold"><BarChart3 className="size-5 shrink-0 text-brand" aria-hidden />{t.report}</p>
+        </div>
+        <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-4 p-4 pb-16">

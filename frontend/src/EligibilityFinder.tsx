@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, BadgeCheck, ClipboardCheck, ExternalLink, HelpCircle, Loader2, Mic, RotateCcw, Route, Square, UserPlus, Users, Volume2, X } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api, ApiError, type EligibilityResult, type Profile } from "./api";
 import type { Lang, Strings } from "./i18n";
 import { classifyYesNo, formatDate, genderOf, isSkip, parseAge, parseGender, parseOccupation, parseRelation, type Relation } from "./text";
@@ -48,6 +49,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   lang: Lang; t: Strings; voiceMode: VoiceMode; autoVoice: boolean; onKit: (schemeId: string) => void; onClose: () => void;
 }) {
   const [answers, setAnswers] = useState<Answers>({});
+  const back = useBackToClose(() => { stop(); onClose(); }); // stop is declared below; only called after render
   const [ageText, setAgeText] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [voiceOn, setVoiceOn] = useState(false);
@@ -194,8 +196,11 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   return (
     <div role="dialog" aria-modal="true" aria-label={t.efTitle} lang={lang} className="fixed inset-0 z-40 overflow-y-auto bg-cream">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl">
-        <p className="font-semibold">{t.efTitle}</p>
-        <button onClick={() => { stop(); onClose(); }} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label={t.back} onClick={back} />
+          <p className="min-w-0 truncate font-semibold">{t.efTitle}</p>
+        </div>
+        <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
       </div>
 
       <div className="mx-auto max-w-2xl space-y-4 p-4 pb-16">

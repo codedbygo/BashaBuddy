@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, Loader2, Mic, Printer, Share2, Square, Volume2, X } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api, type SchemeDetail } from "./api";
 import { STRINGS, type Lang, type Strings } from "./i18n";
 import { classifyYesNo, digitsOnly, transliterate } from "./text";
@@ -20,6 +21,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
   lang: Lang; t: Strings; schemeId: string; startWithForm: boolean; voiceMode: VoiceMode; onClose: () => void;
 }) {
   const en = STRINGS.en;
+  const back = useBackToClose(() => { stop(); onClose(); }); // stop is declared below; only called after render
   const [schemes, setSchemes] = useState<{ en: SchemeDetail; local: SchemeDetail } | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [have, setHave] = useState<Set<number>>(new Set());
@@ -175,11 +177,14 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={t.kitTitle} className="print-root fixed inset-0 z-50 overflow-y-auto bg-sand">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl print:hidden">
-        <p className="font-semibold">{t.kitTitle}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label={t.back} onClick={back} />
+          <p className="hidden min-w-0 truncate font-semibold sm:block">{t.kitTitle}</p>
+        </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => window.print()} disabled={!schemes} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand disabled:opacity-40"><Printer className="size-4" aria-hidden />{t.print}</button>
+          <button onClick={() => window.print()} disabled={!schemes} aria-label={t.print} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand disabled:opacity-40"><Printer className="size-4" aria-hidden /><span className="hidden sm:inline">{t.print}</span></button>
           <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" aria-disabled={!schemes} className="flex h-10 items-center gap-1.5 rounded-full bg-[#1f9d55] px-3 text-sm font-semibold text-white"><Share2 className="size-4" aria-hidden /><span className="hidden sm:inline">{t.share}</span></a>
-          <button onClick={() => { stop(); onClose(); }} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
+          <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
         </div>
       </div>
 

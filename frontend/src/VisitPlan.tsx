@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Check, Loader2, MapPin, Printer, Share2, Square, Volume2 } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api, type PlanRequest, type VisitPlanData } from "./api";
 import type { Lang, Strings } from "./i18n";
 import { speakAsync, stopSpeaking } from "./voice";
@@ -15,6 +16,7 @@ export function VisitPlan({ lang, t, request, onClose }: { lang: Lang; t: String
   const [have, setHave] = useState<Set<number>>(new Set());
   const [speaking, setSpeaking] = useState(false);
   const run = useRef<AbortController | null>(null);
+  const back = useBackToClose(() => { run.current?.abort(); stopSpeaking(); onClose(); });
 
   const key = JSON.stringify(request); // a new object arrives on every parent render; refetch only when it changes
   useEffect(() => {
@@ -67,9 +69,10 @@ export function VisitPlan({ lang, t, request, onClose }: { lang: Lang; t: String
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={t.planTitle} lang={lang} className="print-root fixed inset-0 z-50 overflow-y-auto bg-sand">
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-black/5 bg-white/75 px-4 py-3 backdrop-blur-xl print:hidden">
-        <button onClick={() => { run.current?.abort(); stopSpeaking(); onClose(); }} className="flex h-10 items-center gap-1.5 rounded-full px-2 font-semibold hover:bg-black/5" aria-label={t.close}>
-          <ArrowLeft className="size-5" aria-hidden />{t.planTitle}
-        </button>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label={t.back} onClick={back} />
+          <p className="hidden min-w-0 truncate font-semibold sm:block">{t.planTitle}</p>
+        </div>
         <div className="flex items-center gap-2">
           <button onClick={listen} disabled={!plan} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand disabled:opacity-40">
             {speaking ? <Square className="size-3.5 fill-current" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}<span className="hidden sm:inline">{speaking ? t.stopListening : t.listen}</span>

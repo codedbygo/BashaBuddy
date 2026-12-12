@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Ear, Loader2, Mic, Square, Volume2, X } from "lucide-react";
+import { BackButton, useBackToClose } from "./back";
 import { api, ApiError, type ChatResponse } from "./api";
 import type { Lang, Strings } from "./i18n";
 import { classifyYesNo } from "./text";
@@ -20,6 +21,7 @@ export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lan
   const run = useRef<AbortController | null>(null);
   const lastScheme = useRef<string | undefined>(undefined);
   const canSpeak = useRef(true);
+  const back = useBackToClose(onClose); // unmounting aborts the voice run (effect below)
 
   const cancel = () => {
     run.current?.abort();
@@ -145,8 +147,11 @@ export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lan
   return (
     <div role="dialog" aria-modal="true" aria-label={t.handsFree} lang={lang} className="fixed inset-0 z-50 flex flex-col bg-brand text-white">
       <div className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <p className="flex items-center gap-2 font-semibold"><Ear className="size-5" aria-hidden />{t.handsFree}</p>
-        <button onClick={onClose} className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label={t.close}>
+        <div className="flex min-w-0 items-center gap-2">
+          <BackButton label={t.back} onClick={back} dark />
+          <p className="flex min-w-0 items-center gap-2 truncate font-semibold"><Ear className="size-5 shrink-0" aria-hidden />{t.handsFree}</p>
+        </div>
+        <button onClick={back} className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label={t.close}>
           <X className="size-6" />
         </button>
       </div>
