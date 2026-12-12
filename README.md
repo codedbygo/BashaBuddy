@@ -181,6 +181,7 @@ Open http://localhost:5173. In dev mode the frontend calls `http://localhost:800
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | comma-separated frontend URLs |
 | `ALLOWED_ORIGIN_REGEX` | unset | optional, for Vercel preview URLs |
 | `ANALYTICS_DB` | `backend/data/analytics.db` (`/tmp` on Vercel) | SQLite file for usage counts; only counts are stored, never text |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) | unset | Upstash Redis for usage counts on Vercel, so they survive restarts. Set by Vercel's Upstash integration |
 
 Measured peak memory while transcribing (CPU, int8): `tiny` about 343 MB, `base` about 384 MB.
 
@@ -230,6 +231,8 @@ On first run choose **Create a new project**. Leave **Root Directory** empty (th
 - Rewrites `/api/*` and `/health` to the function
 
 Importing the GitHub repository in the Vercel dashboard works the same way (root directory empty, no environment variables needed).
+
+**Analytics on Vercel.** Vercel wipes its disk when the function restarts, so usage counts need Upstash Redis (free tier). In the Vercel project open **Storage**, add **Upstash for Redis** and connect it to the project; Vercel sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Redeploy. Without it the dashboard still works, but its counts reset on restart.
 
 **Voice on Vercel.** Speech-to-text uses the browser's speech recognition, which works in Chrome, Edge and Android Chrome. Firefox and some Safari versions do not support it; there the mic is disabled and text input still works. Microphone access needs HTTPS, which Vercel provides.
 

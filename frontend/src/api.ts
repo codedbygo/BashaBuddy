@@ -75,7 +75,7 @@ export interface Analytics {
   top_questions: { service: string; intent: string; n: number }[];
   feedback: { helpful: number; not_helpful: number };
   not_covered: number;
-  storage: "file" | "temporary";
+  storage: "file" | "temporary" | "redis";
 }
 
 export interface Stats {
