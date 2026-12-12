@@ -159,3 +159,9 @@ const OCCUPATIONS: ["student" | "farmer" | "homemaker" | "worker", string[]][] =
 export function parseOccupation(text: string): "student" | "farmer" | "homemaker" | "worker" | null {
   return OCCUPATIONS.find(([, list]) => hasWord(text, list))?.[0] ?? null;
 }
+
+/** "2026-12-12" -> "12 Dec 2026" in the user's language. */
+export function formatDate(iso: string, lang: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(`${lang}-IN`, { day: "numeric", month: "short", year: "numeric" });
+}

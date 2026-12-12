@@ -634,5 +634,119 @@
 "q": "mujhe kaun si yojana mil sakti hai",
 "intent": "find_schemes",
 "scheme": null
+},
+{
+"lang": "en",
+"q": "my daughter needs help with college fees",
+"intent": "did_you_mean",
+"scheme": "national-scholarship"
+},
+{
+"lang": "te",
+"q": "maa ammayi ki college fees ki emaina help untunda",
+"intent": "did_you_mean",
+"scheme": "national-scholarship"
+},
+{
+"lang": "hi",
+"q": "बच्चे की पढ़ाई की फीस के लिए कोई मदद",
+"intent": "did_you_mean",
+"scheme": "national-scholarship"
+},
+{
+"lang": "hi",
+"q": "बुजुर्गों को हर महीने पैसे वाली योजना",
+"intent": "info",
+"scheme": "old-age-pension"
+},
+{
+"lang": "te",
+"q": "musalivallaki nelaki dabbulu ichhe scheme",
+"intent": "did_you_mean",
+"scheme": "old-age-pension"
+},
+{
+"lang": "te",
+"q": "బియ్యం కోసం కార్డు ఎలా",
+"intent": "did_you_mean",
+"scheme": "ration-card"
+},
+{
+"lang": "en",
+"q": "scholorship documents",
+"intent": "did_you_mean",
+"scheme": "national-scholarship"
+},
+{
+"lang": "en",
+"q": "pention for my mother",
+"intent": "did_you_mean",
+"scheme": "old-age-pension"
+},
+{
+"lang": "en",
+"q": "help for delivery of my baby",
+"intent": "did_you_mean",
+"scheme": "pmmvy-maternity"
+},
+{
+"lang": "en",
+"q": "How do I pay passport fees?",
+"intent": "unknown",
+"scheme": null
+},
+{
+"lang": "en",
+"q": "How do I get a free gas connection?",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "en",
+"q": "What documents are needed for Ujjwala?",
+"intent": "documents",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "hi",
+"q": "उज्ज्वला योजना में गैस कनेक्शन कैसे मिलेगा?",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "hi",
+"q": "गैस सिलेंडर के लिए कौन पात्र है?",
+"intent": "eligibility",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "te",
+"q": "గ్యాస్ కనెక్షన్ కోసం ఏ పత్రాలు కావాలి?",
+"intent": "documents",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "te",
+"q": "ఉజ్వల యోజన ఎలా దరఖాస్తు చేయాలి?",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "te",
+"q": "gas connection kavali ela apply cheyali",
+"intent": "application_steps",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "hi",
+"q": "चूल्हे के धुएँ से परेशान हैं, कोई मदद?",
+"intent": "did_you_mean",
+"scheme": "pm-ujjwala"
+},
+{
+"lang": "te",
+"q": "మా అమ్మకు ఏ పత్రాలు కావాలి పెన్షన్ కోసం",
+"intent": "documents",
+"scheme": "old-age-pension"
 }
 ]

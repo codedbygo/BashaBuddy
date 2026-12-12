@@ -22,7 +22,8 @@ def evaluate() -> dict:
         got = assistant.respond(r["q"], r["lang"])
         intent = "info" if got["intent"] in INFO else got["intent"]
         scheme = (got.get("scheme") or {}).get("id")
-        ok = intent == r["intent"] and scheme == r["scheme"]
+        suggested = got.get("suggested_scheme")  # "Did you mean X?" asks; it never answers for X
+        ok = intent == r["intent"] and (scheme or suggested) == r["scheme"]
         by_lang[r["lang"]] += 1
         ok_by_lang[r["lang"]] += ok
         if not ok:

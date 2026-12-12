@@ -10,6 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from .assistant import BY_ID, SCHEMES, T
+from .plan import NOT_A_PREREQUISITE
 
 Lang = Literal["en", "hi", "te"]
 Gender = Literal["female", "male", "other"]
@@ -106,7 +107,7 @@ def find(profile: Profile) -> EligibilityResult:
             status="maybe" if to_confirm else "likely",
             reasons=reasons,
             to_confirm=to_confirm,
-            related=[Related(scheme_id=r, name=BY_ID[r]["name"][lang]) for r in scheme.get("related", [])],
+            related=[Related(scheme_id=r, name=BY_ID[r]["name"][lang]) for r in scheme.get("related", []) if r not in NOT_A_PREREQUISITE],
             official_source=scheme.get("official_source"),
             last_verified=scheme.get("last_verified"),
         ))

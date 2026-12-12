@@ -9,11 +9,13 @@ export interface ChatResponse {
   answer: string;
   intent: string;
   language: Lang;
-  scheme: { id: string; name: string; category: string; official_source: string | null; verification_status: string } | null;
+  scheme: { id: string; name: string; category: string; official_source: string | null; verification_status: string; last_verified?: string | null } | null;
   verification_status: string | null;
   follow_up: string | null;
   /** The question to send when the user answers "yes" to follow_up. */
   follow_up_query: string | null;
+  /** Set with intent "did_you_mean": the service we think was meant. We ask, we never answer for it. */
+  suggested_scheme?: string;
   suggestions: string[];
   disclaimer: string;
 }
@@ -51,6 +53,11 @@ export interface EligibilityResult {
   matches: EligibilityMatch[];
   message: string;
   disclaimer: string;
+}
+
+export interface VisitPlanData {
+  steps: { scheme_id: string; name: string; kind: "first" | "apply"; needed_for: string[]; where: string }[];
+  documents: { text: string; for: string[] }[];
 }
 
 export interface Stats {
@@ -102,6 +109,15 @@ export const api = {
       body: JSON.stringify({ message, language, context: { last_scheme_id: lastSchemeId ?? null } }),
     }),
   stats: () => request<Stats>("/api/stats", {}, 20_000),
+  plan: async (schemeIds: string[], language: Lang) => {
+    const p = await request<VisitPlanData>("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scheme_ids: schemeIds, language }),
+    });
+    if (!Array.isArray(p?.steps) || !Array.isArray(p.documents)) throw new ApiError("", 500);
+    return p;
+  },
   eligibility: async (profile: Partial<Profile>, language: Lang) => {
     const r = await request<EligibilityResult>("/api/eligibility", {
       method: "POST",

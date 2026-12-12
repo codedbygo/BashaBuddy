@@ -26,7 +26,9 @@ def test_dataset_shape_and_honesty():
                 "application_steps", "official_source", "verification_status", "last_verified"}
     for s in assistant.SCHEMES:
         assert required <= s.keys(), s["id"]
-        assert s["verification_status"] == "demo_unverified"
+        assert s["verification_status"] in {"demo_unverified", "sourced"}
+        if s["verification_status"] == "sourced":  # a sourced scheme must say where and when
+            assert s["official_source"] and s["last_verified"], s["id"]
         for field in ("name", "description", "eligibility", "required_documents", "application_steps"):
             assert set(s[field]) == {"en", "hi", "te"}, (s["id"], field)
         assert s["official_source"] is None or s["official_source"].startswith("https://")

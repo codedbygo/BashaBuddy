@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, BadgeCheck, ClipboardCheck, ExternalLink, HelpCircle, Loader2, Mic, RotateCcw, Square, Volume2, X } from "lucide-react";
+import { ArrowRight, BadgeCheck, Route, ClipboardCheck, ExternalLink, HelpCircle, Loader2, Mic, RotateCcw, Square, Volume2, X } from "lucide-react";
 import { api, ApiError, type EligibilityResult, type Profile } from "./api";
 import type { Lang, Strings } from "./i18n";
-import { classifyYesNo, isSkip, parseAge, parseGender, parseOccupation } from "./text";
+import { classifyYesNo, formatDate, isSkip, parseAge, parseGender, parseOccupation } from "./text";
 import { listenOnce, speakAsync, type VoiceMode } from "./voice";
+import { VisitPlan } from "./VisitPlan";
 
 type Key = keyof Profile;
 /** undefined = not asked yet; null = "I don't know" (never excludes a scheme). */
@@ -41,6 +42,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   const [voiceOn, setVoiceOn] = useState(false);
   const [result, setResult] = useState<EligibilityResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [planOpen, setPlanOpen] = useState(false);
   const run = useRef<AbortController | null>(null);
 
   useEffect(() => () => run.current?.abort(), []);
@@ -174,6 +176,12 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
               </div>
             </div>
             <p className="text-muted" role="status">{result.message}</p>
+            {result.matches.length > 0 && (
+              <button onClick={() => { stop(); setPlanOpen(true); }} className="flex w-full items-center gap-3 rounded-3xl bg-linear-to-br from-saffron to-saffron-deep p-4 text-left text-white shadow-glow-saffron transition hover:-translate-y-0.5 hover:brightness-105">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20"><Route className="size-6" aria-hidden /></span>
+                <span className="text-lg font-bold leading-snug">{t.planCta}</span>
+              </button>
+            )}
             {result.matches.map((m) => (
               <article key={m.scheme_id} className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
@@ -201,7 +209,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
                 )}
                 {m.official_source?.startsWith("https://") && (
                   <a href={m.official_source} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand underline underline-offset-2">
-                    {t.source}: {new URL(m.official_source).hostname} <ExternalLink className="size-3.5" aria-hidden />
+                    {t.source}: {new URL(m.official_source).hostname}{m.last_verified && ` · ${formatDate(m.last_verified, lang)}`} <ExternalLink className="size-3.5" aria-hidden />
                   </a>
                 )}
                 <button onClick={() => { stop(); onKit(m.scheme_id); }} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-2 font-semibold text-white hover:bg-brand-dark">
@@ -257,6 +265,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
         )}
         {notice && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800 ring-1 ring-red-200">{notice}</p>}
       </div>
+      {planOpen && result && <VisitPlan lang={lang} t={t} schemeIds={result.matches.map((m) => m.scheme_id)} onClose={() => setPlanOpen(false)} />}
     </div>
   );
 }

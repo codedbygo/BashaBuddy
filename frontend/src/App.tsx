@@ -11,10 +11,11 @@ import { HandsFree } from "./HandsFree";
 import { api, ApiError, type ChatResponse, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
 import { LANGS, STRINGS, type Lang, type Strings } from "./i18n";
+import { classifyYesNo, formatDate } from "./text";
 import type { VoiceMode } from "./voice";
 
 type Msg =
-  | { id: string; role: "user"; text: string }
+  | { id: string; role: "user"; text: string; /** What was sent, when it differs from what the user said ("yes" -> the offered question). */ query?: string }
   | { id: string; role: "assistant"; data: ChatResponse; feedback?: boolean }
   | { id: string; role: "error"; text: string; retry: string; userId: string };
 type AssistantMsg = Extract<Msg, { role: "assistant" }>;
@@ -78,7 +79,10 @@ export default function App() {
 
   // Follow-ups like "What documents are needed?" refer to the service in the latest answer.
   // If that answer had no service (e.g. "I don't have information about passports"), there is no context.
-  const lastSchemeId = messages.findLast((m): m is AssistantMsg => m.role === "assistant")?.data.scheme?.id;
+  const lastAnswer = messages.findLast((m): m is AssistantMsg => m.role === "assistant")?.data;
+  const lastSchemeId = lastAnswer?.scheme?.id;
+  // "Did you mean Ration card?" / "Shall I tell you the documents?": a typed or spoken "yes" asks the offered question.
+  const offered = lastAnswer?.follow_up_query ?? undefined;
 
   const speakMsg = useCallback(
     (id: string, data: ChatResponse) => {
@@ -96,11 +100,12 @@ export default function App() {
       setNotice(null);
       setMicError(null);
       const userId = uid();
-      setMessages((m) => [...m, { id: userId, role: "user", text: q }]);
+      const query = offered && classifyYesNo(q) === "yes" ? offered : q;
+      setMessages((m) => [...m, { id: userId, role: "user", text: q, ...(query !== q && { query }) }]);
       setDraft("");
       setPhase("thinking");
       try {
-        const data = await api.chat(q, lang, lastSchemeId);
+        const data = await api.chat(query, lang, lastSchemeId);
         const id = uid();
         setMessages((m) => [...m, { id, role: "assistant", data }]);
         if (server === "offline") checkHealth();
@@ -113,7 +118,7 @@ export default function App() {
         setPhase("idle");
       }
     },
-    [phase, lang, lastSchemeId, server, speech, speakMsg, checkHealth, t],
+    [phase, lang, lastSchemeId, offered, server, speech, speakMsg, checkHealth, t],
   );
 
   const onRecorded = useCallback(
@@ -183,7 +188,7 @@ export default function App() {
       for (const [i, m] of snapshot.entries()) {
         const prev = snapshot[i - 1];
         if (m.role === "assistant" && prev?.role === "user") {
-          const data = await api.chat(prev.text, next, last);
+          const data = await api.chat(prev.query ?? prev.text, next, last);
           if (langRun.current !== runId) return; // the user switched again; that run wins
           last = data.scheme?.id;
           updated.push({ ...m, data, feedback: undefined });
@@ -485,7 +490,13 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
       {data.scheme && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{data.scheme.name}</span>
-          <span className="rounded-full bg-saffron-soft px-2.5 py-1 text-xs font-medium text-[#7a4510]">{t.demoUnverified}</span>
+          {data.scheme.verification_status === "sourced" && data.scheme.last_verified ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+              <ShieldCheck className="size-3.5" aria-hidden />{t.sourcedOn.replace("{date}", formatDate(data.scheme.last_verified, data.language))}
+            </span>
+          ) : (
+            <span className="rounded-full bg-saffron-soft px-2.5 py-1 text-xs font-medium text-[#7a4510]">{t.demoUnverified}</span>
+          )}
         </div>
       )}
       <p className="whitespace-pre-line text-[16px] leading-relaxed">{body}</p>
@@ -526,6 +537,15 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
           )}
         </span>
       </div>
+      {data.follow_up_query && data.follow_up && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-brand-soft/60 p-3">
+          {/* "Did you mean X?" is already the answer text; other answers offer their next step here. */}
+          {data.follow_up !== data.answer && <p className="flex-1 font-medium text-brand">{data.follow_up}</p>}
+          <button onClick={() => onAsk(t.hfYes)} className="inline-flex h-11 items-center gap-2 rounded-full bg-linear-to-br from-brand-bright to-brand-dark px-5 font-semibold text-white shadow-glow hover:brightness-110">
+            <Check className="size-4" aria-hidden />{t.hfYes}
+          </button>
+        </div>
+      )}
       {data.suggestions.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {data.suggestions.map((s) => (

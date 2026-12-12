@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
-from . import accuracy, assistant, eligibility
+from . import accuracy, assistant, eligibility, plan
 
 log = logging.getLogger("bhashabuddy")
 logging.basicConfig(level=logging.INFO)
@@ -204,6 +204,12 @@ async def tts(req: TtsRequest) -> Response:
         log.exception("Text-to-speech failed")
         raise HTTPException(502, "Read-aloud is unavailable right now.")
     return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@app.post("/api/plan", response_model=plan.Plan, response_model_by_alias=True)
+def visit_plan(req: plan.PlanRequest) -> plan.Plan:
+    """One trip for several schemes: certificates to get first, then one combined document list."""
+    return plan.build(req)
 
 
 @app.post("/api/feedback")

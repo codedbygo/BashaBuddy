@@ -4,8 +4,10 @@ No LLM, no API key. Every fact in an answer comes from data/schemes.json; the co
 only chooses which fields to show and wraps them in per-language templates.
 """
 
+import difflib
 import json
 import re
+from collections import Counter
 from pathlib import Path
 
 LANGS = ("en", "hi", "te")
@@ -117,6 +119,11 @@ T = {
         "hi": "ज़्यादातर प्रमाण पत्र और कल्याण योजनाओं के लिए आवेदन नज़दीकी नागरिक सेवा केंद्र (जैसे कॉमन सर्विस सेंटर) या राज्य के आधिकारिक पोर्टल पर होता है।",
         "te": "చాలా ధృవీకరణ పత్రాలు, సంక్షేమ పథకాలకు మీ దగ్గరలోని పౌర సేవా కేంద్రంలో (తెలంగాణలో మీసేవ, ఆంధ్రప్రదేశ్‌లో గ్రామ / వార్డు సచివాలయం, ఇతర చోట్ల కామన్ సర్వీస్ సెంటర్) లేదా రాష్ట్ర అధికారిక పోర్టల్‌లో దరఖాస్తు చేయవచ్చు.",
     },
+    "did_you_mean": {
+        "en": "I am not sure I understood. Did you mean {name}?",
+        "hi": "मुझे पक्का समझ नहीं आया। क्या आप {name} के बारे में पूछ रहे हैं?",
+        "te": "నాకు సరిగ్గా అర్థం కాలేదు. మీరు {name} గురించి అడుగుతున్నారా?",
+    },
     "unknown": {
         "en": "I don't have verified information about that service yet. Please check the official government portal.",
         "hi": "मेरे पास अभी इस सेवा की सत्यापित जानकारी नहीं है। कृपया आधिकारिक सरकारी पोर्टल देखें।",
@@ -160,6 +167,50 @@ def localize(scheme: dict, lang: str) -> dict:
     """Flatten a scheme's {en,hi,te} fields into one language for the API."""
     out = {k: (v[lang] if isinstance(v, dict) and lang in v else v) for k, v in scheme.items() if k != "keywords"}
     return out
+
+
+# Words that suggest a service but are too loose to answer for it ("fees" could be passport fees).
+# They only ever produce "Did you mean X?", never an answer about X.
+HINTS = {
+    "national-scholarship": ["fees", "fee", "college", "school", "study", "studies", "education", "padhai", "padai", "chaduvu",
+                             "फीस", "पढ़ाई", "कॉलेज", "स्कूल", "ఫీజు", "చదువు", "కాలేజీ", "స్కూల్"],
+    "old-age-pension": ["old", "elderly", "aged", "budhapa", "budhape", "musali", "musalivallaki", "vruddhulu",
+                        "बुढ़ापा", "बुढ़ापे", "ముసలి", "వృద్ధులు", "వృద్ధుల"],
+    "pm-kisan": ["farm", "crop", "crops", "land", "kheti", "polam", "fasal", "खेत", "फसल", "పొలం", "పంట"],
+    "ration-card": ["rice", "grain", "grains", "food", "biyyam", "anaj", "chawal", "अनाज", "चावल", "బియ్యం"],
+    "pmmvy-maternity": ["baby", "delivery", "mother", "prasav", "डिलीवरी", "प्रसव", "बच्चे का जन्म", "ప్రసవం", "డెలివరీ", "బిడ్డ", "తల్లి"],
+    "pm-ujjwala": ["stove", "chulha", "cooking", "firewood", "smoke", "चूल्ह", "लकड़ी", "धुआँ", "धुए", "పొయ్యి", "కట్టెలు", "పొగ"],
+    "aadhaar-update": ["biometric", "uidai"],
+    "income-certificate": ["salary", "aadayam", "aay"],
+    "caste-certificate": ["community", "kulam", "jati"],
+    "residence-certificate": ["native", "nivasam", "local"],
+}
+# Single English keywords a spelling mistake can be matched to ("pention" -> "pension").
+_SPELLABLE = {k.lower(): s["id"] for s in SCHEMES for k in s["keywords"] if k.isascii() and len(k) >= 5 and " " not in k}
+
+
+# Services we know we do not cover. Naming one means "I don't know", never a guess at something else.
+OUT_OF_SCOPE = ["passport", "licence", "license", "driving", "voter", "pan card", "electricity", "visa",
+                "loan", "bank account", "पासपोर्ट", "लाइसेंस", "वोटर", "बिजली", "पैन कार्ड",
+                "పాస్‌పోర్ట్", "పాస్పోర్ట్", "లైసెన్స్", "ఓటర్", "కరెంట్", "పాన్ కార్డ్"]
+
+
+def guess_scheme(text: str) -> dict | None:
+    """A likely service from loose words or a misspelling. None when nothing, or a tie, so we never guess blindly."""
+    if _has(text, OUT_OF_SCOPE):
+        return None
+    scores: Counter = Counter()
+    for sid, words in HINTS.items():
+        scores[sid] += sum(1 for w in words if _has(text, [w]))
+    for tok in re.findall(r"[a-z]{5,}", text):
+        if tok not in _SPELLABLE:
+            match = difflib.get_close_matches(tok, _SPELLABLE, n=1, cutoff=0.85)
+            if match:
+                scores[_SPELLABLE[match[0]]] += 2
+    ranked = [(sid, n) for sid, n in scores.most_common() if n > 0]
+    if not ranked or (len(ranked) > 1 and ranked[1][1] == ranked[0][1]):
+        return None
+    return BY_ID[ranked[0][0]]
 
 
 def find_scheme(text: str) -> dict | None:
@@ -216,6 +267,13 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     if scheme is None:
         if intent is None and _has(text, GREETING) and not names_something:
             return base | {"intent": "greeting", "answer": T["greeting"][lang], "suggestions": DEFAULT_SUGGESTIONS[lang]}
+        guess = guess_scheme(text)
+        if guess is not None:
+            name = guess["name"][lang]
+            ask = T["did_you_mean"][lang].format(name=name)
+            return base | {"intent": "did_you_mean", "answer": ask, "suggested_scheme": guess["id"], "follow_up": ask,
+                           "follow_up_query": name,
+                           "suggestions": _scheme_suggestions(guess, lang, "")}
         if names_something:
             return base | {"intent": "unknown", "answer": T["unknown"][lang], "suggestions": DEFAULT_SUGGESTIONS[lang]}
         if intent == "application_steps":

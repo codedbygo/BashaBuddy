@@ -30,7 +30,8 @@ def test_every_rule_uses_a_known_profile_field():
 
 def test_elderly_low_income_woman_gets_pension_and_ration_card():
     res = find({"age": 67, "gender": "female", "occupation": "homemaker", "low_income": True})
-    assert ids(res)[:2] == ["old-age-pension", "ration-card"]  # two confirmed reasons rank first
+    assert {"old-age-pension", "ration-card"} <= set(ids(res))
+    assert all(m["status"] == "likely" for m in res["matches"][:2])
     pension = next(m for m in res["matches"] if m["scheme_id"] == "old-age-pension")
     assert pension["status"] == "likely"
     assert any("60" in r for r in pension["reasons"])
@@ -130,3 +131,18 @@ def test_tts_reports_missing_package_and_bad_input(monkeypatch):
     assert client.post("/api/tts", json={"text": "hello", "language": "en"}).status_code == 503
     assert client.post("/api/tts", json={"text": "", "language": "te"}).status_code == 422
     assert client.post("/api/tts", json={"text": "x" * 2001, "language": "te"}).status_code == 422
+
+
+def test_low_income_woman_gets_sourced_ujjwala_with_source():
+    res = find({"age": 32, "gender": "female", "low_income": True})
+    ujjwala = next(m for m in res["matches"] if m["scheme_id"] == "pm-ujjwala")
+    assert ujjwala["status"] == "likely"
+    assert ujjwala["official_source"] == "https://www.pmuy.gov.in/about.html"
+    assert ujjwala["last_verified"] == "2026-12-12"
+    assert "pm-ujjwala" not in ids(find({"age": 32, "gender": "male", "low_income": True}))
+
+
+def test_aadhaar_update_is_not_shown_as_also_needed():
+    res = find({"age": 32, "gender": "female", "low_income": True})
+    for m in res["matches"]:
+        assert "aadhaar-update" not in [r["scheme_id"] for r in m["related"]]

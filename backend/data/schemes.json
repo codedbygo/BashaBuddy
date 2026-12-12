@@ -192,7 +192,7 @@
     "match": [{"field": "gender", "in": ["female"]}, {"field": "pregnant", "is": true}],
     "related": ["aadhaar-update"],
     "category": "women",
-    "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "mother", "women", "woman", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "महिला", "महिलाओं", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మహిళ", "మహిళలు", "మాతృ వందన", "ప్రసూతి", "తల్లి", "garbhini", "mahila"],
+    "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మాతృ వందన", "ప్రసూతి", "garbhini"],
     "official_source": "https://pmmvy.wcd.gov.in",
     "verification_status": "demo_unverified",
     "last_verified": null,
@@ -277,6 +277,42 @@
       "en": ["Visit an Aadhaar enrolment or update centre (UIDAI lists them)", "Fill the enrolment or update form", "Give your fingerprints, iris scan and photo", "Keep the acknowledgement slip to check the status on the UIDAI website"],
       "hi": ["आधार नामांकन या अपडेट केंद्र पर जाएँ (सूची यूआईडीएआई पर है)", "नामांकन या अपडेट फॉर्म भरें", "उंगलियों के निशान, आँखों का स्कैन और फोटो दें", "यूआईडीएआई वेबसाइट पर स्थिति देखने के लिए पावती पर्ची रखें"],
       "te": ["ఆధార్ నమోదు లేదా అప్‌డేట్ కేంద్రానికి వెళ్ళండి (జాబితా యూఐడీఏఐలో ఉంది)", "నమోదు లేదా అప్‌డేట్ ఫారం నింపండి", "వేలిముద్రలు, కనుపాప స్కాన్, ఫోటో ఇవ్వండి", "యూఐడీఏఐ వెబ్‌సైట్‌లో స్థితి చూడటానికి రసీదు స్లిప్ ఉంచుకోండి"]
+    }
+  },
+  {
+    "id": "pm-ujjwala",
+    "match": [{"field": "gender", "in": ["female"]}, {"field": "age", "min": 18}, {"field": "low_income", "is": true}],
+    "related": ["ration-card", "aadhaar-update"],
+    "category": "women",
+    "keywords": ["ujjwala", "ujjawala", "pmuy", "lpg", "gas connection", "cooking gas", "gas cylinder", "cylinder", "free gas", "उज्ज्वला", "उज्जवला", "गैस कनेक्शन", "एलपीजी", "सिलेंडर", "रसोई गैस", "ఉజ్వల", "ఉజ్జ్వల", "గ్యాస్ కనెక్షన్", "ఎల్పీజీ", "సిలిండర్", "వంట గ్యాస్", "gas connection kavali", "gas cylinder kaise"],
+    "official_source": "https://www.pmuy.gov.in/about.html",
+    "verification_status": "sourced",
+    "last_verified": "2026-12-12",
+    "name": {"en": "Pradhan Mantri Ujjwala Yojana (LPG gas connection)", "hi": "प्रधानमंत्री उज्ज्वला योजना (एलपीजी गैस कनेक्शन)", "te": "ప్రధానమంత్రి ఉజ్వల యోజన (ఎల్పీజీ గ్యాస్ కనెక్షన్)"},
+    "description": {
+      "en": "A central government scheme that gives an LPG cooking gas connection to adult women from poor households. The government gives Rs 1,600 cash assistance for a 14.2 kg connection, and the official page says the first refill and the stove are free.",
+      "hi": "केंद्र सरकार की योजना, जिसमें गरीब परिवारों की वयस्क महिलाओं को एलपीजी रसोई गैस कनेक्शन दिया जाता है। 14.2 किलो कनेक्शन के लिए ₹1,600 की नकद सहायता मिलती है, और आधिकारिक पेज के अनुसार पहली रिफिल और चूल्हा मुफ्त है।",
+      "te": "పేద కుటుంబాల వయోజన మహిళలకు ఎల్పీజీ వంట గ్యాస్ కనెక్షన్ ఇచ్చే కేంద్ర ప్రభుత్వ పథకం. 14.2 కిలోల కనెక్షన్‌కు ₹1,600 నగదు సహాయం ఇస్తారు. అధికారిక పేజీ ప్రకారం మొదటి రీఫిల్ మరియు స్టవ్ ఉచితం."
+    },
+    "who_it_may_help": {
+      "en": ["Women from poor households without an LPG connection", "SC and ST households", "Antyodaya ration card households"],
+      "hi": ["बिना एलपीजी कनेक्शन वाले गरीब परिवारों की महिलाएँ", "अनुसूचित जाति और जनजाति परिवार", "अंत्योदय राशन कार्ड वाले परिवार"],
+      "te": ["ఎల్పీజీ కనెక్షన్ లేని పేద కుటుంబాల మహిళలు", "ఎస్సీ, ఎస్టీ కుటుంబాలు", "అంత్యోదయ రేషన్ కార్డు కుటుంబాలు"]
+    },
+    "eligibility": {
+      "en": ["An adult woman, 18 years or older", "From a listed category: SC or ST household, PMAY (Gramin), Most Backward Classes, Antyodaya Anna Yojana, tea garden tribes, forest dwellers, island residents, SECC households, or a poor household by the 14-point declaration", "No other LPG connection in the same household"],
+      "hi": ["18 वर्ष या उससे अधिक उम्र की वयस्क महिला", "सूचीबद्ध श्रेणी से: अनुसूचित जाति या जनजाति परिवार, पीएमएवाई (ग्रामीण), अति पिछड़ा वर्ग, अंत्योदय अन्न योजना, चाय बागान जनजाति, वनवासी, द्वीप निवासी, एसईसीसी परिवार, या 14-बिंदु घोषणा के अनुसार गरीब परिवार", "परिवार में कोई दूसरा एलपीजी कनेक्शन न हो"],
+      "te": ["18 ఏళ్లు లేదా అంతకంటే ఎక్కువ వయస్సు ఉన్న మహిళ", "జాబితాలోని వర్గం: ఎస్సీ లేదా ఎస్టీ కుటుంబం, పీఎంఏవై (గ్రామీణ), అత్యంత వెనుకబడిన తరగతులు, అంత్యోదయ అన్న యోజన, తేయాకు తోటల గిరిజనులు, అటవీ నివాసులు, దీవుల నివాసులు, ఎస్ఈసీసీ కుటుంబాలు, లేదా 14 అంశాల ప్రకటన ప్రకారం పేద కుటుంబం", "అదే కుటుంబంలో మరో ఎల్పీజీ కనెక్షన్ ఉండకూడదు"]
+    },
+    "required_documents": {
+      "en": ["KYC form", "Ration card (or a state document showing family members; migrants can give a self-declaration)", "Aadhaar of the applicant and of adult family members", "Proof of address", "Bank account number and IFSC"],
+      "hi": ["केवाईसी फॉर्म", "राशन कार्ड (या परिवार के सदस्य दिखाने वाला राज्य का दस्तावेज़; प्रवासी स्व-घोषणा दे सकते हैं)", "आवेदक और परिवार के वयस्क सदस्यों का आधार", "पते का प्रमाण", "बैंक खाता संख्या और आईएफएससी"],
+      "te": ["కేవైసీ ఫారం", "రేషన్ కార్డు (లేదా కుటుంబ సభ్యులను చూపే రాష్ట్ర పత్రం; వలస వచ్చినవారు స్వీయ ప్రకటన ఇవ్వవచ్చు)", "దరఖాస్తుదారు మరియు కుటుంబంలోని వయోజనుల ఆధార్", "చిరునామా రుజువు", "బ్యాంక్ ఖాతా నంబర్ మరియు ఐఎఫ్ఎస్సీ"]
+    },
+    "application_steps": {
+      "en": ["Apply online on the IndianOil, Bharat Gas or HP Gas portal (linked on pmuy.gov.in), or go to your nearest LPG distributor", "Fill the KYC form (and Annexure I if you have moved from another state)", "Submit it with the documents", "Help: Ujjwala helpline 14438, LPG toll-free 14428"],
+      "hi": ["इंडियनऑयल, भारत गैस या एचपी गैस पोर्टल पर ऑनलाइन आवेदन करें (लिंक pmuy.gov.in पर), या नज़दीकी एलपीजी वितरक के पास जाएँ", "केवाईसी फॉर्म भरें (दूसरे राज्य से आए हैं तो अनुलग्नक I भी)", "दस्तावेज़ों के साथ जमा करें", "मदद: उज्ज्वला हेल्पलाइन 14438, एलपीजी टोल-फ्री 14428"],
+      "te": ["ఇండియన్ఆయిల్, భారత్ గ్యాస్ లేదా హెచ్‌పీ గ్యాస్ పోర్టల్‌లో ఆన్‌లైన్‌లో దరఖాస్తు చేయండి (లింకులు pmuy.gov.in లో), లేదా దగ్గరలోని ఎల్పీజీ డిస్ట్రిబ్యూటర్ దగ్గరకు వెళ్లండి", "కేవైసీ ఫారం నింపండి (వేరే రాష్ట్రం నుంచి వచ్చినవారు అనుబంధం I కూడా)", "పత్రాలతో సమర్పించండి", "సహాయం: ఉజ్వల హెల్ప్‌లైన్ 14438, ఎల్పీజీ టోల్-ఫ్రీ 14428"]
     }
   }
 ]
