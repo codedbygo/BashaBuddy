@@ -16,6 +16,7 @@ export interface ChatResponse {
   follow_up_query: string | null;
   /** Set with intent "did_you_mean": the service we think was meant. We ask, we never answer for it. */
   suggested_scheme?: string;
+  check_in_finder?: boolean; // "can I get X?": open the finder, which asks age and the rest
   suggestions: string[];
   disclaimer: string;
 }
@@ -158,11 +159,11 @@ export const api = {
     if (!Array.isArray(p?.steps) || !Array.isArray(p.documents)) throw new ApiError("", 500);
     return p;
   },
-  eligibility: async (profile: Partial<Profile>, language: Lang) => {
+  eligibility: async (profile: Partial<Profile>, language: Lang, focus?: string) => {
     const r = await request<EligibilityResult>("/api/eligibility", {
       method: "POST",
       headers: counted(),
-      body: JSON.stringify({ ...profile, language }),
+      body: JSON.stringify({ ...profile, language, focus }),
     });
     if (!Array.isArray(r?.matches) || typeof r.message !== "string") throw new ApiError("", 500);
     return r;

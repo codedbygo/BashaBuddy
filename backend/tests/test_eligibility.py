@@ -146,3 +146,17 @@ def test_aadhaar_update_is_not_shown_as_also_needed():
     res = find({"age": 32, "gender": "female", "low_income": True})
     for m in res["matches"]:
         assert "aadhaar-update" not in [r["scheme_id"] for r in m["related"]]
+
+
+def test_eligibility_question_hands_off_to_the_finder_only_when_it_can_decide():
+    from app.assistant import respond
+    assert respond("మా అమ్మకు పెన్షన్ వస్తుందా?", "te")["check_in_finder"] is True
+    assert respond("Who is eligible for an income certificate?")["check_in_finder"] is False  # no finder rules
+    assert respond("What documents for old age pension?")["check_in_finder"] is False  # not an eligibility question
+
+
+def test_finder_says_when_the_asked_scheme_did_not_come_up():
+    young = find({"age": 30, "low_income": True, "focus": "old-age-pension"})
+    assert "office" in young["message"] and "pension" in young["message"].lower()
+    old = find({"age": 70, "low_income": True, "focus": "old-age-pension"})
+    assert any(m["scheme_id"] == "old-age-pension" for m in old["matches"]) and "did not come up" not in old["message"]

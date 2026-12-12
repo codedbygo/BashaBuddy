@@ -45,8 +45,8 @@ function withAnswer(a: Answers, key: Key, value: Value): Answers {
  * "Which schemes can I get?": five short questions, by voice or by tap, then the schemes that may fit
  * with the reason for each. Answers stay in this component; they are sent once to /api/eligibility and not stored.
  */
-export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClose }: {
-  lang: Lang; t: Strings; voiceMode: VoiceMode; autoVoice: boolean; onKit: (schemeId: string) => void; onClose: () => void;
+export function EligibilityFinder({ lang, t, voiceMode, autoVoice, focus, onKit, onClose }: {
+  lang: Lang; t: Strings; voiceMode: VoiceMode; autoVoice: boolean; focus?: string; onKit: (schemeId: string) => void; onClose: () => void;
 }) {
   const [answers, setAnswers] = useState<Answers>({});
   const back = useBackToClose(() => { stop(); onClose(); }); // stop is declared below; only called after render
@@ -85,16 +85,17 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, onKit, onClos
   }
 
   function summary(r: EligibilityResult): string {
+    const missed = focus && !r.matches.some((m) => m.scheme_id === focus); // the scheme asked about in chat did not come up
     if (!r.matches.length) return r.message;
     const items = r.matches.map((m) => t.efSpeakItem.replace("{name}", m.name).replace("{reasons}", m.reasons.join(", ")));
-    return [t.efSpeakFound.replace("{n}", String(r.matches.length)), ...items, t.efSpeakEnd].join(" ");
+    return [...(missed ? [r.message] : []), t.efSpeakFound.replace("{n}", String(r.matches.length)), ...items, t.efSpeakEnd].join(" ");
   }
 
   async function finish(a: Answers, speak: boolean, signal: AbortSignal) {
     setBusy("loading");
     try {
       const { who: _who, ...profile } = a; // who it is for stays on the phone
-      const r = await api.eligibility(profile, lang);
+      const r = await api.eligibility(profile, lang, focus);
       if (signal.aborted) return;
       setResult(r);
       setBusy(null);

@@ -23,6 +23,7 @@ class Profile(BaseModel):
     low_income: bool | None = None  # BPL card or low household income, as the user says it
     pregnant: bool | None = None  # pregnant or a new mother
     language: Lang = "en"
+    focus: str | None = None  # the scheme the user asked about in chat ("will my mother get a pension?")
 
 
 class Related(BaseModel):
@@ -69,6 +70,10 @@ MESSAGES = {
     "none": {"en": "I could not find a scheme for these answers in my list. Ask at your village or ward office.",
              "hi": "इन जवाबों के लिए मेरी सूची में कोई योजना नहीं मिली। अपने ग्राम या वार्ड कार्यालय में पूछें।",
              "te": "ఈ సమాధానాలకు నా జాబితాలో పథకం దొరకలేదు. మీ గ్రామ లేదా వార్డు కార్యాలయంలో అడగండి."},
+    # The scheme asked about in chat did not come up: say so, then send them to the office.
+    "focus_none": {"en": "{name} did not come up for these answers. Ask at your village or ward office to be sure.",
+                   "hi": "इन जवाबों से {name} के लिए पात्रता नहीं दिखी। पक्का जानने के लिए अपने ग्राम या वार्ड कार्यालय में पूछें।",
+                   "te": "ఈ సమాధానాలతో {name} కి అర్హత కనిపించలేదు. ఖచ్చితంగా తెలుసుకోవడానికి మీ గ్రామ లేదా వార్డు కార్యాలయంలో అడగండి."},
 }
 
 
@@ -81,6 +86,7 @@ for _code, _pack in PACKS.items():
         REASONS[_key][_code] = _pack["text"][_name]
     MESSAGES["found"][_code] = _pack["text"]["elig_found"]
     MESSAGES["none"][_code] = _pack["text"]["elig_none"]
+    MESSAGES["focus_none"][_code] = _pack["text"]["elig_focus_none"]
 
 
 def _check(rule: dict, value: object) -> bool | None:
@@ -98,6 +104,12 @@ def _reason(rule: dict, value: object, lang: str) -> str | None:
     key: tuple[str, object] = (rule["field"], "min") if "min" in rule else (rule["field"], value)
     template = REASONS.get(key)
     return template[lang].format(min=rule.get("min")) if template else None
+
+
+def _message(focus: str | None, matches: list[Match], lang: str) -> str:
+    if focus in BY_ID and all(m.scheme_id != focus for m in matches):
+        return MESSAGES["focus_none"][lang].format(name=BY_ID[focus]["name"][lang])
+    return MESSAGES["found" if matches else "none"][lang]
 
 
 def find(profile: Profile) -> EligibilityResult:
@@ -125,6 +137,6 @@ def find(profile: Profile) -> EligibilityResult:
     matches.sort(key=lambda m: (m.status != "likely", -len(m.reasons)))
     return EligibilityResult(
         matches=matches,
-        message=MESSAGES["found" if matches else "none"][lang],
+        message=_message(profile.focus, matches, lang),
         disclaimer=T["disclaimer"][lang],
     )

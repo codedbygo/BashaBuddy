@@ -371,6 +371,8 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
         "intent": intent,
         "answer": f"{body}\n\n{_source_line(scheme, lang)}",
         "scheme": summary | {"name": name, "state_portals": _state_portals(scheme, lang)},
+        # "Can I get X?" for a scheme with finder rules: the app opens the finder, which asks age and the rest.
+        "check_in_finder": intent == "eligibility" and bool(scheme.get("match")),
         "verification_status": scheme["verification_status"],
         "follow_up": follow,
         # The question to send when the user answers "yes" to follow_up (used by hands-free mode).

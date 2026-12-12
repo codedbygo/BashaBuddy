@@ -54,7 +54,8 @@ export default function App() {
   const [server, setServer] = useState<ServerState>("checking");
   const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean } | null>(null);
   // The finder stays open under the counter kit, so closing the kit returns to the results.
-  const [finder, setFinder] = useState<{ voice: boolean } | null>(null);
+  const [finder, setFinder] = useState<{ voice: boolean; focus?: string } | null>(null);
+  const openFinderRef = useRef<(voice: boolean, focus?: string) => void>(() => {});
   const [hoodOpen, setHoodOpen] = useState(false);
   // #analytics opens the dashboard directly, e.g. on a projector. Back closes it like every other page.
   const [analyticsOpen, setAnalyticsOpen] = useState(() => location.hash === "#analytics");
@@ -173,7 +174,10 @@ export default function App() {
         setMessages((m) => [...m, { id, role: "assistant", data }]);
         if (server === "offline") checkHealth();
         if (viaVoice) voiceConvo.current = true;
-        voiceTurn(id, data, voiceConvo.current);
+        // "Which schemes can I get?" or "Can my mother get a pension?": go straight to the finder,
+        // which asks age and the rest (aloud if the user is speaking). It sends them to the office if nothing fits.
+        if (data.intent === "find_schemes" || data.check_in_finder) openFinderRef.current(voiceConvo.current, data.check_in_finder ? data.scheme?.id : undefined);
+        else voiceTurn(id, data, voiceConvo.current);
       } catch (e) {
         const offline = e instanceof ApiError && e.status === 0;
         if (offline) setServer("offline");
@@ -238,36 +242,20 @@ export default function App() {
     setTranscript("");
     setPhase("idle");
   };
-  // Switching language re-asks every question in the conversation, so no answer is left in the old language.
-  const langRun = useRef(0);
-  const changeLang = async (next: Lang) => {
+  // Each language keeps its own chat: a Kannada question never shows up in the Telugu chat.
+  // Switching saves the current chat and brings back the other language's chat (empty the first time).
+  const chats = useRef<Partial<Record<Lang, Msg[]>>>({});
+  const changeLang = (next: Lang) => {
     if (next === lang) return;
-    setLang(next);
     speech.stop();
-    if (!messages.some((m) => m.role === "assistant")) return;
-    const runId = ++langRun.current;
-    const snapshot = messages;
-    setPhase("thinking");
-    const updated: Msg[] = [];
-    let last: string | undefined;
-    try {
-      for (const [i, m] of snapshot.entries()) {
-        const prev = snapshot[i - 1];
-        if (m.role === "assistant" && prev?.role === "user") {
-          const data = await api.chat(prev.query ?? prev.text, next, last, { replay: true });
-          if (langRun.current !== runId) return; // the user switched again; that run wins
-          last = data.scheme?.id;
-          updated.push({ ...m, data, feedback: undefined });
-        } else {
-          updated.push(m);
-        }
-      }
-      setMessages(updated);
-    } catch {
-      // Offline: keep the old answers rather than a half-translated conversation.
-    } finally {
-      if (langRun.current === runId) setPhase("idle");
-    }
+    stopFollow();
+    cancelVoice();
+    chats.current[lang] = messages;
+    setMessages(chats.current[next] ?? []);
+    voiceConvo.current = false;
+    setNotice(null);
+    setMicError(null);
+    setLang(next);
   };
   const toggleHelper = () => {
     store.set("bb-helper", helper ? "0" : "1");
@@ -293,6 +281,7 @@ export default function App() {
     setFinder(null);
     setHoodOpen(false);
     setMessages([]);
+    chats.current = {}; // the next person sees no one's questions, in any language
     setDraft("");
     setTranscript("");
     setNotice(null);
@@ -319,14 +308,15 @@ export default function App() {
     setServed(true);
     setOverlay(o);
   };
-  const openFinder = (voice: boolean) => {
+  const openFinder = (voice: boolean, focus?: string) => {
     speech.stop();
     stopFollow();
     cancelVoice();
     setOverlay(null);
     setServed(true);
-    setFinder({ voice });
+    setFinder({ voice, focus });
   };
+  openFinderRef.current = openFinder;
   const micDisabled = phase === "thinking" || phase === "transcribing";
   const onMic = () => {
     if (speech.speakingId) return speech.stop();
@@ -387,7 +377,7 @@ export default function App() {
                   onSpeak={() => (speech.speakingId === m.id ? speech.stop() : speakMsg(m.id, m.data))}
                   onAsk={ask}
                   onKit={(form) => m.data.scheme && openOverlay({ kind: "kit", schemeId: m.data.scheme.id, form })}
-                  onFinder={() => openFinder(false)}
+                  onFinder={() => openFinder(false, m.data.check_in_finder ? m.data.scheme?.id : undefined)}
                   onFeedback={(helpful) => {
                     api.feedback(helpful, m.data.intent, m.data.scheme?.id);
                     setMessages((all) => all.map((x) => (x.id === m.id ? { ...x, feedback: helpful } : x)));
@@ -486,9 +476,9 @@ export default function App() {
       {analyticsOpen && <Analytics onClose={closeAnalytics} />}
       {hoodOpen && <UnderTheHood voiceMode={voiceMode} onClose={() => setHoodOpen(false)} />}
       {finder && (
-        <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
+        <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} focus={finder.focus} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
       )}
-      {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} onFinder={() => openFinder(true)} />}
+      {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} onFinder={(focus) => openFinder(true, focus)} />}
       {overlay?.kind === "kit" && (
         <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
       )}
@@ -684,7 +674,7 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
           </button>
         </div>
       )}
-      {data.intent === "find_schemes" && (
+      {(data.intent === "find_schemes" || data.check_in_finder) && (
         <button onClick={onFinder} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-br from-saffron to-saffron-deep px-3 py-2 font-semibold text-white shadow-glow-saffron hover:brightness-105">
           <Sparkles className="size-5 shrink-0" aria-hidden />{t.efTitle}
         </button>

@@ -13,7 +13,7 @@ type Phase = "idle" | "listening" | "speaking" | "thinking" | "confirm";
  * answer yes or no by voice, hear the answer, then hear an offer for the next step.
  * The mic only opens right after the user taps the big button or right after a spoken yes/no prompt.
  */
-export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lang; t: Strings; voiceMode: VoiceMode; onClose: () => void; onFinder: () => void }) {
+export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lang; t: Strings; voiceMode: VoiceMode; onClose: () => void; onFinder: (focus?: string) => void }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [heard, setHeard] = useState("");
   const [answer, setAnswer] = useState<ChatResponse | null>(null);
@@ -73,10 +73,10 @@ export function HandsFree({ lang, t, voiceMode, onClose, onFinder }: { lang: Lan
     setPhase("thinking");
     const data = await api.chat(question, lang, lastScheme.current, { voice: true });
     if (signal.aborted) return;
-    if (data.intent === "find_schemes") {
-      // "Which schemes can I get?": switch to the finder, which asks its questions aloud.
+    if (data.intent === "find_schemes" || data.check_in_finder) {
+      // "Which schemes can I get?" or "Can I get a pension?": switch to the finder, which asks its questions aloud.
       run.current?.abort();
-      onFinder();
+      onFinder(data.check_in_finder ? data.scheme?.id : undefined);
       return;
     }
     lastScheme.current = data.scheme?.id;

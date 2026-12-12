@@ -96,10 +96,12 @@ export function digitsOnly(text: string): string {
 
 const YES = ["yes", "yeah", "yep", "yup", "sure", "ok", "okay", "correct", "right", "haan", "ha", "avunu", "sare",
   "అవును", "అవునండి", "ఔను", "సరే", "సరేనండి", "హా", "హాం", "అవ్వు", "हाँ", "हां", "हा", "जी", "ठीक", "सही", "बिल्कुल",
-  "ஆமா", "ஆம்", "சரி", "ಹೌದು", "ಹೂಂ", "ಸರಿ", "हो", "होय", "അതെ", "ശരി", "ഉവ്വ്"];
+  "ஆமா", "ஆம்", "சரி", "ಹೌದು", "ಹೂಂ", "ಸರಿ", "हो", "होय", "അതെ", "ശരി", "ഉവ്വ്",
+  // "there is" / "I am" are how people often say yes to "Are you pregnant?" or "Is your income low?"
+  "ఉంది", "ఉన్నాను", "ఉన్నారు", "இருக்கு", "இருக்கேன்", "ಇದೆ", "ಹೌದ", "ഉണ്ട്"];
 const NO = ["no", "nope", "wrong", "not", "nahi", "nahin", "kaadu", "kadu", "vaddu", "ledu",
-  "కాదు", "కాదండి", "వద్దు", "లేదు", "తప్పు", "नहीं", "नही", "ना", "गलत", "मत",
-  "illa", "இல்லை", "வேண்டாம்", "தப்பு", "ಇಲ್ಲ", "ಬೇಡ", "ತಪ್ಪು", "नाही", "नको", "चूक", "ഇല്ല", "വേണ്ട", "തെറ്റ്", "അല്ല"];
+  "కాదు", "కాదండి", "వద్దు", "లేదు", "లేద", "లేను", "తప్పు", "नहीं", "नही", "ना", "गलत", "मत",
+  "illa", "இல்லை", "இல்ல", "வேண்டாம்", "தப்பு", "ಇಲ್ಲ", "ಬೇಡ", "ತಪ್ಪು", "नाही", "नको", "चूक", "ഇല്ല", "വേണ്ട", "തെറ്റ്", "അല്ല"];
 
 /** Classify a short spoken reply. "no" wins over "yes" ("haan nahi" means no). */
 export function classifyYesNo(text: string): "yes" | "no" | null {
@@ -143,8 +145,16 @@ export function parseAge(text: string): number | null {
     const n = Number(d);
     return n >= 1 && n <= 120 ? n : null;
   }
-  return TENS.find(([, list]) => hasWord(text, list))?.[0] ?? null;
+  const tens = TENS.find(([, list]) => hasWord(text, list))?.[0];
+  if (tens === undefined) return null;
+  // "అరవై ఐదు" / "sixty five" = 65. (Hindi, Tamil, Kannada and Malayalam say ages as one fused word; digits cover those.)
+  const rest = words(text).filter((w) => !TENS.some(([, list]) => hasWord(w, list))).join(" "); // "sixty" starts with "six"
+  return tens + (UNITS.find(([, list]) => hasWord(rest, list))?.[0] ?? 0);
 }
+const UNITS: [number, string[]][] = [
+  [1, ["one", "ఒకటి"]], [2, ["two", "రెండు"]], [3, ["three", "మూడు"]], [4, ["four", "నాలుగు"]], [5, ["five", "ఐదు"]],
+  [6, ["six", "ఆరు"]], [7, ["seven", "ఏడు"]], [8, ["eight", "ఎనిమిది"]], [9, ["nine", "తొమ్మిది"]],
+];
 
 const FEMALE = ["woman", "women", "female", "lady", "girl", "mahila", "aurat", "stree", "aada",
   "महिला", "औरत", "स्त्री", "लड़की", "మహిళ", "ఆడ", "ఆడది", "స్త్రీ", "అమ్మాయి",
@@ -166,13 +176,18 @@ const OCCUPATIONS: ["student" | "farmer" | "homemaker" | "worker", string[]][] =
   ["farmer", ["farmer", "farming", "farm", "agriculture", "kisan", "kisaan", "raitu", "rythu", "raithu",
     "किसान", "खेती", "రైతు", "వ్యవసాయం", "కిసాన్",
     "விவசாய", "ರೈತ", "ಕೃಷಿ", "शेतकरी", "शेती", "കർഷക", "കൃഷി"]],
-  ["homemaker", ["homemaker", "housewife", "gruhini", "grihini", "गृहिणी", "గృహిణి", "இல்லத்தரசி", "ಗೃಹಿಣಿ", "വീട്ടമ്മ"]],
+  // Housework before paid work: "ಮನೆ ಕೆಲಸ" (house work) must not read as a job because of "ಕೆಲಸ" (work).
+  ["homemaker", ["homemaker", "housewife", "house", "home", "gruhini", "grihini", "गृहिणी", "गृहणी", "घर", "घरेलू", "घरकाम",
+    "గృహిణి", "ఇంటి", "ఇంట్లో", "இல்லத்தரசி", "வீட்டு", "வீட்டில்", "ಗೃಹಿಣಿ", "ಮನೆ", "വീട്ടമ്മ", "വീട്ടു", "വീട്ടിൽ"]],
   ["worker", ["worker", "labour", "labor", "labourer", "daily", "coolie", "kooli", "mazdoor", "job",
-    "मजदूर", "मज़दूर", "नौकरी", "కూలీ", "ఉద్యోగం",
+    "मजदूर", "मज़दूर", "नौकरी", "दिहाड़ी", "కూలీ", "కూలి", "ఉద్యోగ",
     "கூலி", "வேலை", "ಕೂಲಿ", "ಕೆಲಸ", "मजुरी", "मजूर", "കൂലി", "ജോലി"]],
 ];
-export function parseOccupation(text: string): "student" | "farmer" | "homemaker" | "worker" | null {
-  return OCCUPATIONS.find(([, list]) => hasWord(text, list))?.[0] ?? null;
+// The "Other work" button, said aloud.
+const OTHER_WORK = ["other", "something", "else", "anya", "dusra", "ithara", "vere", "अन्य", "दूसरा", "दूसरी", "और", "ఇతర", "వేరే",
+  "மற்ற", "வேறு", "ಬೇರೆ", "ಇತರ", "इतर", "दुसरे", "दुसरा", "മറ്റ്", "വേറെ"];
+export function parseOccupation(text: string): "student" | "farmer" | "homemaker" | "worker" | "other" | null {
+  return OCCUPATIONS.find(([, list]) => hasWord(text, list))?.[0] ?? (hasWord(text, OTHER_WORK) ? "other" : null);
 }
 
 /** "2026-12-12" -> "12 Dec 2026" in the user's language. */
@@ -192,7 +207,7 @@ const RELATIONS: [Relation, string[]][] = [
   ["father", ["father", "dad", "nanna", "papa", "pita", "पिता", "पापा", "पिताजी", "నాన్న", "తండ్రి", "அப்பா", "தந்தை", "ಅಪ್ಪ", "ತಂದೆ", "वडील", "बाबा", "അച്ഛൻ"]],
   ["wife", ["wife", "bharya", "patni", "पत्नी", "భార్య", "மனைவி", "ಹೆಂಡತಿ", "बायको", "ഭാര്യ"]],
   ["husband", ["husband", "bharta", "pati", "पति", "భర్త", "கணவர்", "கணவன்", "ಗಂಡ", "पती", "नवरा", "ഭർത്താവ്"]],
-  ["me", ["me", "myself", "self", "nenu", "nene", "main", "मैं", "खुद", "నేను", "నేనే", "நான்", "எனக்கு", "ನಾನು", "ನನಗೆ", "मी", "मला", "स्वतः", "ഞാൻ", "എനിക്ക്"]],
+  ["me", ["me", "myself", "self", "mine", "nenu", "nene", "naaku", "main", "मैं", "मुझे", "मेरे", "मेरा", "खुद", "నేను", "నేనే", "నాకు", "నా", "நான்", "எனக்கு", "ನಾನು", "ನನಗೆ", "मी", "मला", "स्वतः", "ഞാൻ", "എനിക്ക്"]],
 ];
 export function parseRelation(text: string): Relation | null {
   return RELATIONS.find(([, list]) => hasWord(text, list))?.[0] ?? null;

@@ -125,3 +125,18 @@ test("handles Tamil, Kannada, Marathi and Malayalam answers", () => {
   assert.equal(parseRelation("आईसाठी"), "mother");
   assert.equal(parseRelation("ഭർത്താവ്"), "husband");
 });
+
+test("finder understands common spoken answers", () => {
+  assert.equal(parseOccupation("నేను కూలి పని చేస్తాను"), "worker"); // short-vowel spelling the recogniser writes
+  assert.equal(parseOccupation("ఇంటి పని"), "homemaker");
+  assert.equal(parseOccupation("ಮನೆ ಕೆಲಸ"), "homemaker"); // house work, not a job
+  assert.equal(parseOccupation("गृहणी"), "homemaker");
+  assert.equal(parseOccupation("ఇతర పని"), "other"); // the "Other work" button, said aloud
+  assert.equal(classifyYesNo("లేదండి"), "no");
+  assert.equal(classifyYesNo("ഉണ്ട്"), "yes");
+  assert.equal(parseRelation("నాకు"), "me");
+  assert.equal(parseRelation("మా అమ్మకు"), "mother");
+  assert.equal(parseAge("అరవై ఐదు"), 65);
+  assert.equal(parseAge("my age is sixty five"), 65);
+  assert.equal(parseAge("sixty"), 60);
+});
