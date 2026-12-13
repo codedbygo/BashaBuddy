@@ -123,7 +123,7 @@ function FormFiller({ lang, t, form, found, voiceMode }: { lang: Lang; t: String
     setNotice(null);
     setUploaded(null);
     try {
-      const fields = form.fields.filter((f) => !f.private).map((f) => ({ key: f.key, label: f.label.en, kind: f.kind,
+      const fields = form.fields.map((f) => ({ key: f.key, label: f.label.en, kind: f.kind, // read on this computer: Aadhaar too
         choices: f.choices?.map((c) => ({ value: c.value, label: c.label.en })) }));
       const { values: got } = await api.extract(file, fields);
       let n = 0;

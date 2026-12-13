@@ -585,13 +585,39 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
 def extract_values(data: bytes, content_type: str, fields: list[dict]) -> dict[str, str]:
-    """Values for the given form fields, read from one photo or PDF. Kept in memory only: nothing is saved or logged.
-    fields: [{key, label, kind, choices?}] without private ones (Aadhaar and bank numbers are never read)."""
+    """Values for the given form fields, read from one photo or PDF, on this computer (local OCR). Kept in memory only:
+    nothing is saved, logged or sent anywhere. fields: [{key, label, kind, choices?}], Aadhaar and bank fields included."""
+    from . import docread
+
     if not data or len(data) > MAX_UPLOAD_BYTES:
         raise FormError("invalid_input", "Upload one photo or PDF up to 10 MB.")
-    fields = [f for f in fields if not f.get("private")][:60]
+    fields = fields[:60]
     if not fields:
         raise FormError("invalid_input", "This form has no fields to fill from a document.")
+    image = data
+    if content_type == "application/pdf" or data.startswith(b"%PDF"):
+        import pypdfium2 as pdfium
+
+        try:
+            page = pdfium.PdfDocument(data)[0]
+        except Exception as e:  # e-Aadhaar PDFs are locked with a password
+            raise FormError("invalid_input", "This PDF is locked or damaged. Upload a photo or screenshot of the card instead.") from e
+        buf = io.BytesIO()
+        page.render(scale=3).to_pil().convert("RGB").save(buf, "JPEG", quality=90)
+        image = buf.getvalue()
+    try:
+        values = docread.match(fields, docread.facts(docread.read_lines(image)))
+    except FormError:
+        raise
+    except Exception as e:
+        raise FormError("invalid_input", "That file is not a photo or PDF.") from e
+    if values or not os.getenv("ANTHROPIC_API_KEY"):
+        return values
+    return _extract_claude(data, content_type, fields)
+
+
+def _extract_claude(data: bytes, content_type: str, fields: list[dict]) -> dict[str, str]:
+    """Paid fallback when local OCR found nothing and ANTHROPIC_API_KEY is set (handwriting, Indian-script-only cards)."""
     if content_type == "application/pdf" or data.startswith(b"%PDF"):
         import base64
 
@@ -627,7 +653,7 @@ def extract_values(data: bytes, content_type: str, fields: list[dict]) -> dict[s
             "This is a document an applicant uploaded to fill a government form (an Aadhaar card, ration card, passbook, "
             "certificate or similar). Fill only the fields below that the document clearly shows; leave out the rest. "
             "Write names and addresses in English capital letters, transliterated if printed in an Indian script. "
-            "Never return an Aadhaar number, bank account number or any ID number unless a field below asks for exactly that.\n"
+            "Return an Aadhaar, bank account or ID number only when a field below asks for exactly that.\n"
             + "\n".join(lines))}]}],
     )
     text = next((b.text for b in res.content if getattr(b, "type", "") == "text"), "")

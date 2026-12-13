@@ -6,6 +6,7 @@ python-multipart>=0.0.9
 gTTS>=2.5
 # Official forms: read and draw government PDFs; Claude finds and reads them; MCP server exposes the tools.
 pypdfium2>=4.30
+rapidocr-onnxruntime==1.4.4  # reads uploaded ID cards on this computer
 Pillow>=10
 anthropic>=2.20
 mcp>=2.3

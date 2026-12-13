@@ -298,7 +298,7 @@ def read_form(url: str = Query(max_length=500), language: Lang = "en") -> dict:
 @app.post("/api/forms/extract")
 async def extract_from_document(file: UploadFile = File(...), fields: str = Form(..., max_length=20000)) -> dict:
     """Fill form fields from an uploaded photo or PDF (Aadhaar card, ration card...). The file is read in memory and
-    dropped: never saved, never logged. Aadhaar and bank numbers are never returned."""
+    dropped: never saved, never logged, read on this computer (local OCR)."""
     try:
         wanted = [f for f in json.loads(fields) if isinstance(f, dict) and isinstance(f.get("key"), str)]
     except json.JSONDecodeError:
