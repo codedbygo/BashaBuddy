@@ -7,3 +7,10 @@ faster-whisper>=1.0.3
 av>=12,<17
 # Read-aloud fallback for devices without a Telugu or Hindi voice (no API key).
 gTTS>=2.5
+# Local runs read keys from the project .env
+python-dotenv>=1.0
+# Official forms: read and draw government PDFs; Claude finds and reads them; MCP server exposes the tools.
+pypdfium2>=4.30
+Pillow>=10
+anthropic>=2.20
+mcp>=2.3

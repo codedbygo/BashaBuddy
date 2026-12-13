@@ -91,6 +91,7 @@ export function startSpeaking(text: string, lang: Lang, onDone: (spoken: boolean
   const lines = text
     .split("\n")
     .filter((l) => !/https?:\/\//.test(l)) // "Official source: https://..." is for reading, not listening
+    .filter((l) => !/^[―─—_\-\s]+$/.test(l)) // the divider between two schemes' answers is not read out
     .map((l) => l.replace(/^[•\-\s]+/, "").trim())
     .filter(Boolean);
   stopSpeaking();

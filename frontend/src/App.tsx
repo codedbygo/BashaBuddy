@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, BarChart3, Check, ClipboardCheck, Copy, Ear, ExternalLink, FileText, GraduationCap, HandHeart, Info, Loader2, Lock, Mic, MicOff,
-  RefreshCw, RotateCcw, SendHorizontal, ShieldCheck, ShoppingBasket, Sprout, Square, ThumbsDown, ThumbsUp, Trash2,
+  AlertCircle, BarChart3, Check, ClipboardCheck, Copy, Ear, ExternalLink, Info, Loader2, Lock, MapPin, Mic, MicOff,
+  RefreshCw, RotateCcw, SendHorizontal, ShieldCheck, Square, ThumbsDown, ThumbsUp, Trash2,
   PenLine, Sparkles, UserRoundCheck, UserRoundPlus, Volume2, WifiOff, X,
 } from "lucide-react";
 import { CounterKit } from "./CounterKit";
 import { EligibilityFinder } from "./EligibilityFinder";
 import { UnderTheHood } from "./UnderTheHood";
 import { HandsFree } from "./HandsFree";
-import { api, ApiError, newSession, type ChatResponse, type SttStatus } from "./api";
+import { api, ApiError, newSession, type ChatResponse, type SchemeDetail, type SttStatus } from "./api";
 import { useBrowserRecognition, useRecorder, useSpeech, type MicError } from "./hooks";
 import { LANGS, STRINGS, type Lang, type Strings } from "./i18n";
 import { addVisit, classifyYesNo, formatDate, readLog } from "./text";
@@ -16,6 +16,9 @@ import { HelperReport } from "./HelperReport";
 import { Analytics } from "./Analytics";
 import { BackButton, useBackToClose } from "./back";
 import { listenOnce, type VoiceMode } from "./voice";
+import { VisitPlan } from "./VisitPlan";
+import { OfficialFormView } from "./OfficialFormView";
+import { CAT_TEXT, Categories } from "./Categories";
 
 type Msg =
   | { id: string; role: "user"; text: string; /** What was sent, when it differs from what the user said ("yes" -> the offered question). */ query?: string }
@@ -26,14 +29,6 @@ type Phase = "idle" | "recording" | "transcribing" | "review" | "thinking";
 type ServerState = SttStatus | "checking" | "offline";
 
 const uid = () => Math.random().toString(36).slice(2);
-const TOPICS = [
-  { key: "income", icon: FileText },
-  { key: "scholarship", icon: GraduationCap },
-  { key: "ration", icon: ShoppingBasket },
-  { key: "farmer", icon: Sprout },
-  { key: "pension", icon: HandHeart },
-  { key: "documents", icon: FileText },
-] as const;
 
 // Browser storage can throw (private mode, blocked site data); the app must work without it.
 const store = {
@@ -52,7 +47,7 @@ export default function App() {
   const [micError, setMicError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [server, setServer] = useState<ServerState>("checking");
-  const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean } | null>(null);
+  const [overlay, setOverlay] = useState<{ kind: "handsfree" } | { kind: "kit"; schemeId: string; form: boolean; draft?: boolean; title?: string; detail?: SchemeDetail } | null>(null);
   // The finder stays open under the counter kit, so closing the kit returns to the results.
   const [finder, setFinder] = useState<{ voice: boolean; focus?: string } | null>(null);
   const openFinderRef = useRef<(voice: boolean, focus?: string) => void>(() => {});
@@ -350,7 +345,7 @@ export default function App() {
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} onAnalytics={() => setAnalyticsOpen(true)} onHelper={helper ? undefined : toggleHelper} />
+          <Hero t={t} lang={lang} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} onAnalytics={() => setAnalyticsOpen(true)} onHelper={helper ? undefined : toggleHelper} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -376,7 +371,16 @@ export default function App() {
                   speaking={speech.speakingId === m.id}
                   onSpeak={() => (speech.speakingId === m.id ? speech.stop() : speakMsg(m.id, m.data))}
                   onAsk={ask}
-                  onKit={(form) => m.data.scheme && openOverlay({ kind: "kit", schemeId: m.data.scheme.id, form })}
+                  onKit={(form, schemeId) => {
+                    const id = schemeId ?? m.data.scheme?.id;
+                    if (id) return openOverlay({ kind: "kit", schemeId: id, form });
+                    // An AI answer: the question names the form, the answer's points are what to show the officer.
+                    const before = messages.slice(0, messages.indexOf(m)).findLast((x) => x.role === "user");
+                    const title = before?.role === "user" ? before.text : "";
+                    const points = m.data.answer.split("\n").map((l) => l.replace(/^[•\-\s]+/, "").trim()).filter(Boolean);
+                    openOverlay({ kind: "kit", schemeId: "", form, title,
+                      detail: { id: "", name: title, description: "", required_documents: points, application_steps: [], official_source: null } });
+                  }}
                   onFinder={() => openFinder(false, m.data.check_in_finder ? m.data.scheme?.id : undefined)}
                   onFeedback={(helpful) => {
                     api.feedback(helpful, m.data.intent, m.data.scheme?.id);
@@ -479,8 +483,10 @@ export default function App() {
         <EligibilityFinder lang={lang} t={t} voiceMode={voiceMode} autoVoice={finder.voice} focus={finder.focus} onKit={(schemeId) => setOverlay({ kind: "kit", schemeId, form: false })} onClose={() => setFinder(null)} />
       )}
       {overlay?.kind === "handsfree" && <HandsFree lang={lang} t={t} voiceMode={voiceMode} onClose={() => setOverlay(null)} onFinder={(focus) => openFinder(true, focus)} />}
-      {overlay?.kind === "kit" && (
-        <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
+      {overlay?.kind === "kit" && overlay.form && !overlay.draft ? (
+        <OfficialFormView lang={lang} t={t} schemeId={overlay.schemeId} title={overlay.title} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
+      ) : overlay?.kind === "kit" && (
+        <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} detail={overlay.detail} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
       )}
     </div>
   );
@@ -542,7 +548,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helpe
   );
 }
 
-function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood, onAnalytics, onHelper }: { t: Strings; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void; onAnalytics: () => void; onHelper?: () => void }) {
+function Hero({ t, lang, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood, onAnalytics, onHelper }: { t: Strings; lang: Lang; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void; onAnalytics: () => void; onHelper?: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -580,18 +586,7 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
         </span>
       </button>
 
-      <section aria-labelledby="try" className="mt-2">
-        <h3 id="try" className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{t.tryAsking}</h3>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {TOPICS.map(({ key, icon: Icon }) => (
-            <button key={key} onClick={() => onAsk(t.topicQuestions[key])}
-              className="group flex min-h-20 flex-col items-start gap-2 rounded-2xl bg-white/90 p-3.5 text-left shadow-card ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:ring-brand/30">
-              <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand"><Icon className="size-5" aria-hidden /></span>
-              <span className="text-[15px] font-medium leading-snug">{t.topics[key]}</span>
-            </button>
-          ))}
-        </div>
-      </section>
+      <Categories lang={lang} onAsk={onAsk} />
 
       <section className="mt-6 rounded-3xl bg-white/90 p-5 shadow-card ring-1 ring-black/5">
         <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-brand" aria-hidden />{t.trustTitle}</h3>
@@ -615,9 +610,10 @@ function Hero({ t, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micE
   );
 }
 
-function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onKit: (form: boolean) => void; onFinder: () => void; onFeedback: (h: boolean) => void }) {
+function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFeedback }: { msg: AssistantMsg; t: Strings; speaking: boolean; onSpeak: () => void; onAsk: (q: string) => void; onKit: (form: boolean, schemeId?: string) => void; onFinder: () => void; onFeedback: (h: boolean) => void }) {
   const { data } = msg;
   const [copied, setCopied] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   // Source is shown as a link below, so drop the plain-text line from the body.
   const body = data.answer.split("\n").filter((l) => !/https?:\/\//.test(l)).join("\n").trim();
   const copy = async () => {
@@ -632,6 +628,11 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
       {data.scheme && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">{data.scheme.name}</span>
+          {data.understood_by && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-200" title="Understood by NVIDIA Nemotron; the answer comes from BhashaBuddy's data">
+              <Sparkles className="size-3.5" aria-hidden />AI · Nemotron
+            </span>
+          )}
           {data.scheme.verification_status === "sourced" && data.scheme.last_verified ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
               <ShieldCheck className="size-3.5" aria-hidden />{t.sourcedOn.replace("{date}", formatDate(data.scheme.last_verified, data.language))}
@@ -640,6 +641,11 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
             <span className="rounded-full bg-saffron-soft px-2.5 py-1 text-xs font-medium text-[#7a4510]">{t.demoUnverified}</span>
           )}
         </div>
+      )}
+      {!data.scheme && data.verification_status === "ai" && (
+        <p className="mb-3 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-800 ring-1 ring-violet-200">
+          <Sparkles className="size-3.5" aria-hidden />{CAT_TEXT.aiChip[data.language]}
+        </p>
       )}
       <p className="whitespace-pre-line text-[16px] leading-relaxed">{body}</p>
       {/* With no verified URL, the answer text already ends with "Please verify through the official portal". */}
@@ -664,7 +670,23 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
           </ul>
         </div>
       )}
-      {data.scheme && (
+      {data.schemes && data.scheme_names && data.schemes.length > 1 ? (
+        <div className="mt-4 space-y-2">
+          {data.schemes.map((id, i) => (
+            <div key={id} className="rounded-2xl bg-brand-soft/50 p-2">
+              <p className="px-1 pb-1.5 text-sm font-semibold text-brand">{data.scheme_names?.[i]}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button onClick={() => onKit(false, id)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
+                  <ClipboardCheck className="size-5 shrink-0" aria-hidden />{t.showOfficer}
+                </button>
+                <button onClick={() => onKit(true, id)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand hover:bg-brand/15">
+                  <PenLine className="size-5 shrink-0" aria-hidden />{t.fillForm}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (data.scheme || data.verification_status === "ai") && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button onClick={() => onKit(false)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark">
             <ClipboardCheck className="size-5 shrink-0" aria-hidden />{t.showOfficer}
@@ -678,6 +700,14 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
         <button onClick={onFinder} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-linear-to-br from-saffron to-saffron-deep px-3 py-2 font-semibold text-white shadow-glow-saffron hover:brightness-105">
           <Sparkles className="size-5 shrink-0" aria-hidden />{t.efTitle}
         </button>
+      )}
+      {data.schemes && data.schemes.length > 1 && (
+        <button onClick={() => setPlanOpen(true)} className="mt-2 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-soft px-3 py-2 text-sm font-semibold text-brand hover:bg-brand/15">
+          <MapPin className="size-5 shrink-0" aria-hidden />{t.planCta}
+        </button>
+      )}
+      {planOpen && data.schemes && (
+        <VisitPlan lang={data.language} t={t} request={{ scheme_ids: data.schemes }} onClose={() => setPlanOpen(false)} />
       )}
       <div className="mt-4 flex flex-wrap items-center gap-1 border-t border-black/5 pt-3">
         <Action onClick={onSpeak} label={speaking ? t.stopListening : t.listen} active={speaking}>{speaking ? <Square className="size-3.5 fill-current" /> : <Volume2 className="size-4" />}</Action>

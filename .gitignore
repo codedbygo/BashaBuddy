@@ -35,3 +35,6 @@ backend/data/analytics.db*
 docs/demo-guide.md
 docs/tech-guide.md
 .~lock.*#
+
+# Government forms found by search at runtime (re-found on demand)
+backend/data/forms_found.json

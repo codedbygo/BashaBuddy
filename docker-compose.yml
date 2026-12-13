@@ -1,5 +1,9 @@
 # Start everything with:  docker compose up --build
 # Then open http://localhost:8000
+#
+# Only Redis, for running the backend yourself (same storage as the Vercel site, which uses Upstash):
+#   docker compose up -d redis redis-http searxng
+#   UPSTASH_REDIS_REST_URL=http://localhost:8079 UPSTASH_REDIS_REST_TOKEN=local-dev-token uvicorn ...
 services:
   bhashabuddy:
     build: .
@@ -9,10 +13,42 @@ services:
       # tiny | base | small. "small" is better for Telugu and Hindi but needs about 1 GB RAM.
       WHISPER_MODEL: ${WHISPER_MODEL:-base}
       WHISPER_ENABLED: ${WHISPER_ENABLED:-true}
+      UPSTASH_REDIS_REST_URL: http://redis-http:80
+      UPSTASH_REDIS_REST_TOKEN: local-dev-token
     volumes:
       # The Whisper model downloads once on first start (about 145 MB for "base") and is kept here.
       - whisper-models:/models
+    depends_on: [redis-http]
+    restart: unless-stopped
+
+  # Redis keeps analytics counts and the official forms found and read by Claude (so each is paid for once).
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: [redis-data:/data]
+    restart: unless-stopped
+
+  # Speaks Upstash's REST API, so the backend's Upstash code runs unchanged on a laptop.
+  redis-http:
+    image: hiett/serverless-redis-http:0.0.10
+    environment:
+      SRH_MODE: env
+      SRH_TOKEN: local-dev-token
+      SRH_CONNECTION_STRING: redis://redis:6379
+    ports: ["127.0.0.1:8079:80"]
+    depends_on: [redis]
+    restart: unless-stopped
+
+  # Free web search for official form PDFs (instead of paid Claude web search). Spreads each query over several engines.
+  searxng:
+    image: searxng/searxng:2026.11.29-254cb8159
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-local-dev-only}
+    volumes: ["./searxng:/etc/searxng"]
+    ports: ["127.0.0.1:8888:8080"]
     restart: unless-stopped
 
 volumes:
   whisper-models:
+  redis-data:

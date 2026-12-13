@@ -1,0 +1,8 @@
+# Local SearXNG for finding official form PDFs for free (backend: SEARXNG_URL=http://localhost:8888).
+# Only scheme and state names are ever searched; it runs on this laptop and is not reachable from outside.
+use_default_settings: true
+server:
+  limiter: false
+  bind_address: "0.0.0.0"
+search:
+  formats: [html, json]

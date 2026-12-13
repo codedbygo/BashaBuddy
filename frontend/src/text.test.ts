@@ -140,3 +140,18 @@ test("finder understands common spoken answers", () => {
   assert.equal(parseAge("my age is sixty five"), 65);
   assert.equal(parseAge("sixty"), 60);
 });
+
+test("official form understands spoken answers", async () => {
+  const { PMUY_KYC, parseFieldValue } = await import("./forms.ts");
+  const f = (k: string) => PMUY_KYC.fields.find((x) => x.key === k)!;
+  assert.equal(parseFieldValue(f("dob"), "15 August 1990"), "15081990");
+  assert.equal(parseFieldValue(f("dob"), "15/8/1990"), "15081990");
+  assert.equal(parseFieldValue(f("dob"), "sometime"), "");
+  assert.equal(parseFieldValue(f("mobile"), "98480 22338 please"), "9848022338");
+  assert.equal(parseFieldValue(f("first"), "లక్ష్మి"), "LAKSHMI");
+  assert.equal(parseFieldValue(f("caste"), "ఎస్సీ"), "sc");
+  assert.equal(parseFieldValue(f("caste"), "OBC"), "others");
+  assert.equal(parseFieldValue(f("connection"), "14.2 kg"), "14");
+  assert.equal(parseFieldValue(f("connection"), "5 kg double"), "5x2");
+  assert.equal(parseFieldValue(f("connection"), "చిన్న ఒకటి"), "5");
+});

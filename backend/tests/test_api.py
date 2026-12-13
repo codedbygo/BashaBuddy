@@ -196,3 +196,79 @@ def test_transcribe_rejects_bad_type_size_and_garbage(monkeypatch):
     assert r.status_code == 413
     r = client.post("/api/transcribe", files={"audio": ("a.webm", b"x" * 5, "audio/webm;codecs=opus")})
     assert r.status_code == 422 and "Traceback" not in r.text
+
+
+def test_two_services_in_one_question_answer_both():
+    for q, lang in [("documents for ration card and scholarship", "en"),
+                    ("రేషన్ కార్డు మరియు స్కాలర్‌షిప్ కి ఏ పత్రాలు కావాలి", "te"),
+                    ("राशन कार्ड और पेंशन के लिए कौन से दस्तावेज़ चाहिए", "hi")]:
+        r = assistant.respond(q, lang)
+        assert r["intent"] == "documents" and len(r["schemes"]) == 2, q
+        assert len(r["scheme_names"]) == 2, q  # one Show officer / Fill form row per scheme
+        assert r["answer"].count("•") >= 6, q  # both document lists, not just the first
+    # A second service named only in passing ("low income") is not answered.
+    assert "schemes" not in assistant.respond("scholarship for low income family")
+
+
+def test_nemotron_second_chance_routes_but_never_writes_the_answer(monkeypatch):
+    from app import understand
+
+    q = "मेरी दादी को हर महीने कुछ पैसे मिलने वाली सरकारी चीज़ के लिए क्या लाना होगा"  # no keyword the rules know
+    assert chat(q, "hi")["intent"] == "unknown"
+    monkeypatch.setattr(understand, "ask", lambda text, lang: ("old-age-pension", "documents"))
+    res = chat(q, "hi")
+    assert res["understood_by"] == "nemotron" and res["scheme"]["id"] == "old-age-pension" and res["intent"] == "documents"
+    assert all(d in res["answer"] for d in assistant.BY_ID["old-age-pension"]["required_documents"]["hi"])  # facts from the data
+
+
+def test_nemotron_reply_parsing_routes_known_services_and_keeps_open_answers(monkeypatch):
+    from app import understand
+
+    assert understand.parse("<think>grandmother, money</think>\nSERVICE: old-age-pension\nTYPE: documents") == ("old-age-pension", "documents")
+    assert understand.parse("SERVICE: ration-card\nTYPE: whatever") == ("ration-card", "info")
+    open_reply = "SERVICE: none\nTYPE: documents\nANSWER: • **Aadhaar** card\n• See [TS EAMCET](https://eamcet.tsche.ac.in)"
+    assert understand.parse(open_reply) == "• Aadhaar card\n• See TS EAMCET"
+    assert understand.parse("I am not sure") is None
+    # an open answer is labelled as not verified
+    monkeypatch.setattr(understand, "ask", lambda text, lang: "• Carry your SSC memo")
+    res = chat("what to carry for eamcet", "en")
+    assert res["intent"] == "open" and res["verification_status"] == "ai" and res["scheme"] is None
+
+
+def test_nemotron_results_are_cached(monkeypatch):
+    from app import understand
+
+    store: dict = {}
+    calls = []
+
+    def fake_redis(cmds):
+        cmd = cmds[0]
+        if cmd[0] == "SET":
+            store[cmd[1]] = cmd[2]
+            return ["OK"]
+        return [store.get(cmd[1])]
+
+    monkeypatch.setattr(understand.analytics, "REDIS_URL", "http://redis.test")
+    monkeypatch.setattr(understand.analytics, "_redis", fake_redis)
+    monkeypatch.setattr(understand, "_provider", lambda: ("openrouter", "http://x", "k"))
+    monkeypatch.setattr(understand, "_answers", {})
+
+    class Res:
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+        def read(self, *a):
+            return b'{"choices": [{"message": {"content": "SERVICE: ration-card\\nTYPE: documents"}}]}'
+
+    monkeypatch.setattr(understand.urllib.request, "urlopen", lambda req, timeout: calls.append(1) or Res())
+    assert understand.ask("which papers for food card", "en") == ("ration-card", "documents")
+    assert understand.ask("Which papers for food card?", "en") == ("ration-card", "documents")  # same question: from Redis
+    assert len(calls) == 1 and len(store) == 1
+
+
+def test_state_services_ask_for_the_state_and_list_ready_states():
+    r = client.get("/api/forms/find", params={"scheme_id": "income-certificate"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "needs_state"  # never another state's form
+    ready = client.get("/api/forms/states", params={"scheme_id": "income-certificate"}).json()
+    assert "andhra pradesh" in ready and "telangana" not in ready  # Telangana's income form is a scanned PDF

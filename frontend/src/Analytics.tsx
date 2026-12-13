@@ -60,7 +60,7 @@ export function Analytics({ onClose }: { onClose: () => void }) {
           <p className="flex items-center gap-2 font-semibold"><BarChart3 className="size-5 text-brand" aria-hidden />Analytics</p>
         </div>
         <div className="flex items-center gap-1">
-          {a?.storage === "file" && ( // laptop runs only: clear test traffic before a demo
+          {a?.resettable && ( // laptop runs only: clear test traffic before a demo
             <button onClick={reset} className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-red-700 hover:bg-red-50">
               <RotateCcw className="size-4" aria-hidden />Reset
             </button>

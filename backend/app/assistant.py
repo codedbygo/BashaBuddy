@@ -271,13 +271,35 @@ def guess_scheme(text: str) -> dict | None:
     return BY_ID[ranked[0][0]]
 
 
+# Services we have no checked data for whose names share a word with ours. They go to the open model (main.py),
+# which routes them back to one of ours if that is what was really asked.
+OTHER_SERVICES = [
+    "credit card", "kisan credit", "kcc", "life certificate", "jeevan pramaan", "jeevan praman", "ayushman", "insurance",
+    "bima", "pmfby", "disability certificate", "udid", "sukanya", "passport", "pan card", "voter", "birth certificate",
+    "death certificate", "senior citizen card", "driving licence", "driving license", "eamcet", "eapcet", "neet", "jee", "bus pass",
+    "क्रेडिट", "जीवन प्रमाण", "आयुष्मान", "बीमा", "विकलांगता प्रमाण", "सुकन्या", "पासपोर्ट", "पैन", "वोटर", "जन्म प्रमाण",
+    "క్రెడిట్", "లైఫ్ సర్టిఫికేట్", "ఆయుష్మాన్", "బీమా", "వికలాంగ ధృవీకరణ", "సుకన్య", "పాస్‌పోర్ట్", "పాన్ కార్డ", "ఓటర్", "జనన", "ఎంసెట్", "బస్ పాస్",
+    "கடன் அட்டை", "உயிர்வாழ் சான்றிதழ்", "ஆயுஷ்மான்", "காப்பீ", "மாற்றுத்திறனாளி சான்றிதழ்", "செல்வமகள்", "பாஸ்போர்ட்", "பான் கார்டு", "வாக்காளர்", "பிறப்புச் சான்றிதழ்", "பஸ் பாஸ்",
+    "ಕ್ರೆಡಿಟ್", "ಜೀವನ ಪ್ರಮಾಣ", "ಆಯುಷ್ಮಾನ್", "ವಿಮೆ", "ಅಂಗವಿಕಲತೆ ಪ್ರಮಾಣ", "ಸುಕನ್ಯಾ", "ಪಾಸ್‌ಪೋರ್ಟ್", "ಪ್ಯಾನ್", "ಮತದಾರ", "ಜನನ", "ಬಸ್ ಪಾಸ್",
+    "क्रेडिट", "हयातीचा", "विमा", "अपंगत्व प्रमाण", "पीक विम", "मतदार", "जन्म दाखला", "बस पास",
+    "ക്രെഡിറ്റ്", "ലൈഫ് സർട്ടിഫിക്കറ്റ്", "ആയുഷ്മാൻ", "ഇൻഷുറൻസ്", "ഭിന്നശേഷി സർട്ടിഫിക്കറ്റ്", "സുകന്യ", "പാസ്പോർട്ട്", "പാൻ കാർഡ്", "വോട്ടർ", "ജനന", "ബസ് കൺസഷൻ",
+]
+
+
+def find_schemes(text: str) -> list[dict]:
+    """Every service the question names, best match first."""
+    scored = [(sum(len(k) for k in s["keywords"] if _has(text, [k])), s) for s in SCHEMES]
+    return [s for n, s in sorted(scored, key=lambda x: -x[0]) if n > 0]
+
+
 def find_scheme(text: str) -> dict | None:
-    best, best_score = None, 0
-    for s in SCHEMES:
-        score = sum(len(k) for k in s["keywords"] if _has(text, [k]))
-        if score > best_score:
-            best, best_score = s, score
-    return best
+    found = find_schemes(text)
+    return found[0] if found else None
+
+
+# "ration card and scholarship": a second service is answered only when the user joins them,
+# so "scholarship for a low income family" stays about the scholarship alone.
+JOINERS = ["and", "also", "plus", "aur", "और", "तथा", "మరియు", "ಮತ್ತು", "மற்றும்", "आणि", "കൂടാതെ", "പിന്നെ", "&", ","]
 
 
 def _bullets(items: list[str]) -> str:
@@ -312,8 +334,7 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
     if lang not in LANGS:
         lang = "en"
 
-    base = {"language": lang, "scheme": None, "verification_status": None, "follow_up": None, "follow_up_query": None,
-            "suggestions": [], "disclaimer": T["disclaimer"][lang]}
+    base = _base(lang)
 
     for intent, words in SAFETY_INTENTS:
         if _has(text, words):
@@ -321,6 +342,8 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
 
     intent = next((name for name, words in QUESTION_INTENTS if _has(text, words)), None)
     scheme = find_scheme(text)
+    if _has(text, OTHER_SERVICES):  # shares a word with one of ours ("Kisan Credit Card", "आयुष्मान" has "आय"): not ours
+        return base | {"intent": "unknown", "answer": T["unknown"][lang], "suggestions": DEFAULT_SUGGESTIONS[lang]}
     words = {w.strip("?.!,।:;\"'") for w in text.split()} - {""}
     names_something = bool(words - FILLER - {_norm(g) for g in GREETING})
     # Follow-up like "What documents do I need?" reuses the last scheme, but only if the question
@@ -350,6 +373,26 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
 
     if intent == "eligibility" and _has(text, ["how can i get", "how do i get", "how can i", "how to"]):
         intent = "application_steps"
+    others = [s for s in find_schemes(text)[1:4] if s is not scheme] if any(j in text for j in JOINERS[-2:]) or _has(text, JOINERS[:-2]) else []
+    reply = _answer(scheme, intent, lang)
+    if others:
+        reply["answer"] += "".join(f"\n\n――――――\n\n{_answer(s, intent, lang)['answer']}" for s in others)
+        reply["schemes"] = [scheme["id"]] + [s["id"] for s in others]
+        reply["scheme_names"] = [scheme["name"][lang]] + [s["name"][lang] for s in others]
+    return base | reply
+
+
+def _base(lang: str) -> dict:
+    return {"language": lang, "scheme": None, "verification_status": None, "follow_up": None, "follow_up_query": None,
+            "suggestions": [], "disclaimer": T["disclaimer"][lang]}
+
+
+def answer_for(scheme_id: str, intent: str, lang: str) -> dict:
+    """The answer for a service and question type chosen elsewhere (the Nemotron second chance). Facts from schemes.json."""
+    return _base(lang) | _answer(BY_ID[scheme_id], None if intent == "info" else intent, lang)
+
+
+def _answer(scheme: dict, intent: str | None, lang: str) -> dict:
     name = scheme["name"][lang]
     if intent == "documents":
         body = f"{T['h_docs'][lang].format(name=name)}\n{_bullets(scheme['required_documents'][lang])}"
@@ -367,7 +410,7 @@ def respond(message: str, lang: str = "en", last_scheme_id: str | None = None) -
         follow, follow_q = T["fu_elig"][lang], "q_elig"
 
     summary = {k: scheme[k] for k in ("id", "category", "official_source", "verification_status", "last_verified")}
-    return base | {
+    return {
         "intent": intent,
         "answer": f"{body}\n\n{_source_line(scheme, lang)}",
         "scheme": summary | {"name": name, "state_portals": _state_portals(scheme, lang)},

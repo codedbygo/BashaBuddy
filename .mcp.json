@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "bhashabuddy-forms": {
+      "command": "backend/.venv/bin/python",
+      "args": ["-m", "app.mcp_server"],
+      "env": { "PYTHONPATH": "backend", "ANTHROPIC_API_KEY": "${ANTHROPIC_API_KEY}" }
+    }
+  }
+}

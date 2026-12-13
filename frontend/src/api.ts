@@ -16,6 +16,9 @@ export interface ChatResponse {
   follow_up_query: string | null;
   /** Set with intent "did_you_mean": the service we think was meant. We ask, we never answer for it. */
   suggested_scheme?: string;
+  understood_by?: "nemotron"; // the rules missed it; the open model picked the service (facts still from our data)
+  schemes?: string[];
+  scheme_names?: string[]; // same order as schemes // "ration card and scholarship": every service answered, in order
   check_in_finder?: boolean; // "can I get X?": open the finder, which asks age and the rest
   suggestions: string[];
   disclaimer: string;
@@ -77,6 +80,7 @@ export interface Analytics {
   feedback: { helpful: number; not_helpful: number };
   not_covered: number;
   storage: "file" | "temporary" | "redis";
+  resettable?: boolean; // laptop runs only (SQLite or Redis on localhost)
 }
 
 export interface Stats {
@@ -119,13 +123,31 @@ async function request<T>(path: string, init: RequestInit = {}, timeoutMs = 70_0
   // A non-JSON reply (e.g. the host's HTML 404 page) means we are not talking to our API at all.
   if (body === null) throw new ApiError("offline", 0);
   if (!res.ok) {
-    const detail = typeof body?.detail === "string" ? body.detail : "";
+    // Forms routes send {code, message, retryable}; the code ("no_form", "not_configured") picks what the user sees.
+    const detail = typeof body?.detail === "string" ? body.detail : typeof body?.detail?.code === "string" ? body.detail.code : "";
     throw new ApiError(detail, res.status);
   }
   return body as T;
 }
 
+import type { FormField } from "./forms";
+
+export type FoundForm = { scheme_id: string; state: string | null; url: string; title: string; source: "saved" | "search"; older?: boolean };
+export type ReadForm = { url: string; title: string; pages: { width: number; height: number }[]; fields: FormField[] };
+
 export const api = {
+  findForm: (schemeId: string, state: string) =>
+    request<FoundForm>(`/api/forms/find?scheme_id=${encodeURIComponent(schemeId)}${state ? `&state=${encodeURIComponent(state)}` : ""}`, {}, 120_000),
+  readForm: (url: string, language: Lang) => request<ReadForm>(`/api/forms/read?language=${language}&url=${encodeURIComponent(url)}`, {}, 180_000),
+  /** Values read from an uploaded document. The file goes to the server only to be read; it is not saved. */
+  extract: (file: File, fields: { key: string; label: string; kind: string; choices?: { value: string; label: string }[] }[]) => {
+    const body = new FormData();
+    body.append("file", file);
+    body.append("fields", JSON.stringify(fields));
+    return request<{ values: Record<string, string> }>("/api/forms/extract", { method: "POST", body }, 120_000);
+  },
+  formStates: (schemeId: string) => request<string[]>(`/api/forms/states?scheme_id=${encodeURIComponent(schemeId)}`),
+  formPage: (url: string, page: number) => `${BASE}/api/forms/page?url=${encodeURIComponent(url)}&page=${page}`,
   health: () => request<{ status: string; speech_to_text: SttStatus }>("/health", {}, 15_000),
   schemeNames: async (language: Lang) => {
     const list = await request<{ id: string; name: string }[]>(`/api/schemes?language=${language}`);

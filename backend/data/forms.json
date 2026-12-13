@@ -1,0 +1,91 @@
+{
+ "pm-ujjwala|*": {
+  "url": "https://www.pmuy.gov.in/documents/Ujjwala-KYC_englishnew.pdf",
+  "title": "Pradhan Mantri Ujjwala Yojana: KYC Application form (Version 8.0)",
+  "checked": "2026-12-12"
+ },
+ "income-certificate|andhra pradesh": {
+  "url": "https://ap.meeseva.gov.in/ImeeSeva2/Application%20Forms%20New/Revenue-pdf/Application%20for%20Income%20cetificate%20-English.pdf",
+  "title": "Income Certificate"
+ },
+ "income-certificate|telangana": {
+  "url": "https://www.telangana.gov.in/wp-content/uploads/2023/03/IncomeGeneralApplicationForm.pdf",
+  "title": "Income Certificate (General) Application Form"
+ },
+ "income-certificate|maharashtra": {
+  "url": "https://revenue.mahaonline.gov.in/Site/Common/Documents/Downloads/Application_form_for_Income_Certificate.pdf",
+  "title": "Application form for Income Certificate (उत्पन्न प्रमाणपत्रासाठी अर्ज), Annexure B per GR संकीर्ण १/२०१२/प्र.क्र.१८/ई-१"
+ },
+ "caste-certificate|andhra pradesh": {
+  "url": "https://psc.ap.gov.in/Documents/MISCELLANEOUS/127.pdf",
+  "title": "FORM FOR COMMUNITY, NATIVITY AND DATE OF BIRTH CERTIFICATE"
+ },
+ "caste-certificate|telangana": {
+  "url": "https://www.telangana.gov.in/wp-content/uploads/2023/03/CommunityandDateofBirthCertificaterelatingtoScheduledCastesandBackwardClassesII-A.pdf",
+  "title": "FORM –II A (Rule-5) (Annexure to G.O.Ms.No.5, Scheduled Castes Development) – Community and Date of Birth Certificate relating to Scheduled Castes and Backward Classes"
+ },
+ "caste-certificate|uttar pradesh": {
+  "url": "https://cdn.s3waas.gov.in/s353c3bce66e43be4f209556518c2fcb54/uploads/2018/04/2018040973.pdf",
+  "title": "Application for Caste Certificate- Scheduled Caste/Scheduled Caste"
+ },
+ "caste-certificate|karnataka": {
+  "url": "https://cdn.s3waas.gov.in/s353c3bce66e43be4f209556518c2fcb54/uploads/2018/04/2018040973.pdf",
+  "title": "Application for Caste Certificate- Scheduled Caste/Scheduled Caste"
+ },
+ "caste-certificate|maharashtra": {
+  "url": "https://revenue.mahaonline.gov.in/Site/Common/Documents/Downloads/Application%20for%20GOI%20Posts%20Caste%20v0.1.pdf",
+  "title": "Application for Caste Certificate- Scheduled Caste/Scheduled Caste"
+ },
+ "income-certificate|uttar pradesh": {
+  "url": "https://edistrict.up.gov.in/eDistrictup/Services/new_online_service_pdf/Income_Certificate.pdf",
+  "title": "Income Certificate – Procedure & Checklist Document (eDistrict UP)"
+ },
+ "ration-card|telangana": {
+  "url": "https://www.telangana.gov.in/wp-content/uploads/2023/03/ApplicationforNewFoodSecurityCard-ApplicationForm.pdf",
+  "title": "Application for New Food Security Card"
+ },
+ "ration-card|maharashtra": {
+  "url": "https://cdnbbsr.s3waas.gov.in/s3e21e4e58ad9ab56e8a4634046da90113/uploads/2023/06/2023061131.pdf",
+  "title": "अर्जाचा नमुना (Application form – शिधापत्रिका / Ration card)"
+ },
+ "residence-certificate|andhra pradesh": {
+  "url": "https://psc.ap.gov.in/Documents/18NotificationAttachments/9.%20RESIDENCE_20032018.pdf",
+  "title": "CERTIFICATE OF RESIDENCE (To be produced by such candidates who have not studied in any educational institution)"
+ },
+ "residence-certificate|telangana": {
+  "url": "https://ts.meeseva.telangana.gov.in/meeseva/downloadzip.htm?filename=ResidenceGeneralApplicationForm.pdf",
+  "title": "Residence Certificate Application Form (MeeSeva, Government of Telangana)"
+ },
+ "residence-certificate|uttar pradesh": {
+  "url": "https://edistrict.up.gov.in/edistrictup/Services/new_online_service_pdf/Domicile_Certificate.pdf",
+  "title": "Procedure & Checklist Document – Domicile Certificate (Revenue Department, eDistrict UP)"
+ },
+ "residence-certificate|maharashtra": {
+  "url": "https://revenue.mahaonline.gov.in/Site/Common/Documents/Downloads/Application_form_for_Age_Nationality_and%20Domicile_Certificate.pdf",
+  "title": "Application Form for Age, Nationality and Domicile Certificate (वय, राष्ट्रीयत्व व अधिवास प्रमाणपत्र) – Annexure B, Form 'T'"
+ },
+ "old-age-pension|*": {
+  "url": "https://socialwelfare.mn.gov.in/media/filer_public/08/23/08236136-ac0c-46b6-a34e-c48164f59061/nsapapplicationform.pdf",
+  "title": "NSAP pension application: old age, widow, disability (Government of India model form)",
+  "older": true
+ },
+ "pmmvy-maternity|*": {
+  "url": "https://wcd.delhi.gov.in/sites/default/files/WCD/generic_multiple_files/form1-a_pmmvy_bilingual_0.pdf",
+  "title": "Form 1-A: Application for Registration under PMMVY and Claim for First Instalment"
+ },
+ "income-certificate|kerala": {
+  "url": "https://edistrict.kerala.gov.in/ApplnForm/AppFormEngPdf.pdf",
+  "title": "Form 1A: Common application for Taluk / Village Office certificates (Kerala, older official form)",
+  "older": true
+ },
+ "caste-certificate|kerala": {
+  "url": "https://edistrict.kerala.gov.in/ApplnForm/AppFormEngPdf.pdf",
+  "title": "Form 1A: Common application for Taluk / Village Office certificates (Kerala, older official form)",
+  "older": true
+ },
+ "residence-certificate|kerala": {
+  "url": "https://edistrict.kerala.gov.in/ApplnForm/AppFormEngPdf.pdf",
+  "title": "Form 1A: Common application for Taluk / Village Office certificates (Kerala, older official form)",
+  "older": true
+ }
+}

@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import sqlite3
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -77,11 +78,18 @@ def record(*events: tuple[str, str], session: str | None = None) -> None:
 
 
 def resettable() -> bool:
-    """Only a laptop run may clear its counts (the Reset button before a demo). On a public host anyone could wipe them."""
-    return not REDIS_URL and not os.getenv("VERCEL")
+    """Only a laptop run may clear its counts (the Reset button before a demo). On a public host anyone could wipe them.
+    Local means SQLite, or Redis on this machine (docker compose up -d redis redis-http)."""
+    local_redis = urllib.parse.urlparse(REDIS_URL).hostname in ("localhost", "127.0.0.1")
+    return not os.getenv("VERCEL") and (not REDIS_URL or local_redis)
 
 
 def reset() -> None:
+    if REDIS_URL:
+        keys = (_redis([["KEYS", "bb:c:*"]])[0] or []) + (_redis([["KEYS", "bb:v:*"]])[0] or [])
+        if keys:
+            _redis([["DEL", *keys]])
+        return
     with _connect() as con:
         con.execute("DELETE FROM counts")
         con.execute("DELETE FROM visitors")
@@ -114,6 +122,7 @@ def summary(days: int = 14) -> dict:
         "feedback": {"helpful": totals["feedback"].get("helpful", 0), "not_helpful": totals["feedback"].get("not_helpful", 0)},
         "not_covered": totals["intent"].get("unknown", 0),
         "storage": "redis" if REDIS_URL else "temporary" if DB_PATH.startswith("/tmp") else "file",
+        "resettable": resettable(),
     }
 
 

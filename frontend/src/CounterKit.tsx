@@ -17,12 +17,14 @@ type Field = { value: string; spoken?: string };
  * the documents they have ticked, and optionally an English draft of their details for the form.
  * Details stay in this component's state only: never sent to the server, never saved.
  */
-export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClose }: {
+export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClose, detail }: {
   lang: Lang; t: Strings; schemeId: string; startWithForm: boolean; voiceMode: VoiceMode; onClose: () => void;
+  /** For an AI answer: its points become the checklist (no scheme in our data to load). */
+  detail?: SchemeDetail;
 }) {
   const en = STRINGS.en;
   const back = useBackToClose(() => { stop(); onClose(); }); // stop is declared below; only called after render
-  const [schemes, setSchemes] = useState<{ en: SchemeDetail; local: SchemeDetail } | null>(null);
+  const [schemes, setSchemes] = useState<{ en: SchemeDetail; local: SchemeDetail } | null>(detail ? { en: detail, local: detail } : null);
   const [loadError, setLoadError] = useState(false);
   const [have, setHave] = useState<Set<number>>(new Set());
   const [fields, setFields] = useState<Partial<Record<FieldKey, Field>>>({});
@@ -38,6 +40,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
   const formRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (detail) return;
     let live = true;
     Promise.all([api.scheme(schemeId, "en"), lang === "en" ? null : api.scheme(schemeId, lang)])
       .then(([e, l]) => live && setSchemes({ en: e, local: l ?? e }))
@@ -46,7 +49,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
       live = false;
       run.current?.abort();
     };
-  }, [schemeId, lang]);
+  }, [schemeId, lang, detail]);
 
   useEffect(() => {
     if (startWithForm && schemes) formRef.current?.scrollIntoView({ behavior: "smooth" });
