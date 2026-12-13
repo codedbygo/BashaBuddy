@@ -116,6 +116,7 @@ def health():
             "schemes": len(assistant.SCHEMES),
             # Which optional AI is switched on (true/false and a provider name only, never a key).
             "ai": {"claude_forms": bool(os.getenv("ANTHROPIC_API_KEY")), "nemotron": understand.provider_name(),
+                   "form_search": ["groq"] * bool(os.getenv("GROQ_API_KEY")) + ["searxng"],
                    "storage": analytics.summary(1)["storage"]}}
 
 

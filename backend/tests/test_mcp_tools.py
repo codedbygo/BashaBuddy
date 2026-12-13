@@ -52,7 +52,8 @@ def fakes(monkeypatch, tmp_path):
     monkeypatch.setattr(forms, "SEED_PATH", seed)
     monkeypatch.setattr(forms, "SEED_READ_PATH", tmp_path / "forms_read.json")
     monkeypatch.setattr(forms.analytics, "REDIS_URL", "")  # tests never touch a real Redis
-    monkeypatch.setattr(forms, "_search_free", lambda name, where, older: [])  # nor the real search engine
+    monkeypatch.setattr(forms, "_search_free", lambda name, where, older: [])  # nor the real search engines
+    monkeypatch.setattr(forms, "_search_groq", lambda ask: [])
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")  # the paid search runs only when the free one finds nothing
     forms.read_form.cache_clear()
 
@@ -204,3 +205,11 @@ def test_a_form_from_another_state_is_skipped():
     assert forms._right_state(pdf, "https://revenue.delhi.gov.in/x.pdf", "Delhi")  # the state's own site
     assert not forms._right_state(pdf, "https://goaonline.gov.in/x.pdf", "Madhya Pradesh")  # Goa's form for MP
     assert forms._right_state(pdf.replace(b"(Taluk:", b"(Kerala Taluk:"), "https://cdn.s3waas.gov.in/x.pdf", "Kerala")  # named on it
+
+
+def test_groq_links_come_first_and_still_get_checked(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    monkeypatch.setattr(forms, "_search_groq", lambda ask: [forms.FoundForm(url="https://evil.example.com/x.pdf", title=""),
+                                                         forms.FoundForm(url=URL, title="")])
+    found = forms.find_official_form("income-certificate", "Telangana")
+    assert found["url"] == URL and found["title"].startswith("Income certificate")  # no search title: the service name

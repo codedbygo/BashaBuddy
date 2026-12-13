@@ -126,6 +126,37 @@ def _local_copy(url: str) -> Path:
 SEARXNG_URL = os.getenv("SEARXNG_URL", "http://localhost:8888")  # the local SearXNG from docker-compose.yml
 
 
+GROQ_MODEL = os.getenv("GROQ_SEARCH_MODEL", "openai/gpt-oss-120b")
+_groq_pause = {"until": 0.0}  # after a 429 (free tier: ~5 searches a day, each reads ~40K tokens of results), skip Groq a while
+
+
+def _search_groq(ask: str) -> list[FoundForm]:
+    """GPT-OSS 120B on Groq with its built-in browser search (Exa): free, and the model opens pages to find the PDF."""
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key or time.time() < _groq_pause["until"]:
+        return []
+    body = {"model": GROQ_MODEL, "reasoning_effort": "low", "tools": [{"type": "browser_search"}], "max_completion_tokens": 1500,
+            "messages": [{"role": "user", "content": ask + " Only PDFs on gov.in or nic.in websites count. Reply with the direct "
+                          "PDF links only, best first, one per line. If there is no PDF form (online-only service), reply NONE."}]}
+    req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", data=json.dumps(body).encode(),
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "BhashaBuddy"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as res:  # ponytail: blocking; routes run in the threadpool
+            msg = json.load(res)["choices"][0]["message"]
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            _groq_pause["until"] = time.time() + 600
+        log.warning("Groq search failed: HTTP %s", e.code)
+        return []
+    except Exception as e:
+        log.warning("Groq search failed: %s", type(e).__name__)
+        return []
+    # the links it answers with first, then PDFs it opened while searching
+    text = (msg.get("content") or "") + "\n" + "\n".join(str(t.get("output", "")) for t in msg.get("executed_tools") or [])
+    urls = dict.fromkeys(u.rstrip(").,;]") for u in re.findall(r"https://[^\s<>\"'`】]+", text))
+    return [FoundForm(url=u, title="") for u in urls if is_gov_url(u) and (u.lower().endswith(".pdf") or u in (msg.get("content") or ""))][:6]
+
+
 def _search_free(name: str, where: str, older: bool) -> list[FoundForm]:
     """Free search for government PDFs: the local SearXNG (several engines), else DuckDuckGo's HTML page. No key.
     Only scheme and state names are sent, never anything about the user."""
@@ -262,7 +293,8 @@ def find_official_form(scheme_id: str, state: str | None = None) -> dict:
                        (True, f"Find any official application form PDF for \"{name}\"{where}, India, including older or previous "
                               "versions still published on government websites, or a model form issued by the central government.")):
         place = state or "India"
-        candidates = _search_free(name, place, older)
+        candidates = _search_groq(ask)  # Groq first when its key is set, then SearXNG; every link is still checked below
+        candidates += [f for f in _search_free(name, place, older) if all(f.url != c.url for c in candidates)]
         if not candidates and os.getenv("ANTHROPIC_API_KEY"):  # the paid search only when the free one found nothing
             candidates = _search(ask)
         for f in candidates:
@@ -276,7 +308,7 @@ def find_official_form(scheme_id: str, state: str | None = None) -> dict:
             if not _looks_like_form(data, scheme) or (state and not _right_state(data, f.url, state)):
                 continue
             archived = not had_copy and _local_copy(f.url).is_file()
-            entry = {"url": f.url, "title": f.title[:200], **({"older": True} if older or archived else {})}
+            entry = {"url": f.url, "title": (f.title or f"{name}{where}")[:200], **({"older": True} if older or archived else {})}
             _remember(f"find:{scheme_id}|{state.lower() or '*'}", entry)
             return {"scheme_id": scheme_id, "state": state or None, **entry, "source": "search"}
     raise FormError("no_form", "No official PDF form was found for this service. It may be online-only: use the state portal.")
