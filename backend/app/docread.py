@@ -170,3 +170,22 @@ def match(fields: list[dict], found: dict[str, str]) -> dict[str, str]:
         if value:  # a non-number for a number box leaves nothing: keep the box for voice
             out[f["key"]] = value[:120]
     return out
+
+
+# Certificate explainer: what kind of document this is, from its printed title. Only the type leaves this computer.
+CERTIFICATE_TYPES = [
+    ("income-certificate", r"income\s+certificate"),
+    ("caste-certificate", r"(caste|community)\s+certificate"),
+    ("residence-certificate", r"(residence|domicile|nativity|resident)\s+certificate"),
+    ("birth-certificate", r"birth\s+certificate|registration\s+of\s+birth"),
+    ("ration-card", r"ration\s+card|food\s+security|rice\s+card"),
+    ("pan-card", r"income\s+tax\s+department|permanent\s+account"),
+    ("aadhaar", r"aadhaar|unique\s+identification|\bdob\b.*\b(male|female)\b"),
+]
+
+
+def certificate_type(lines: list[str]) -> str | None:
+    """The first document type whose title appears in the text, or None."""
+    text = " ".join(lines).lower()
+    return next((key for key, pattern in CERTIFICATE_TYPES if re.search(pattern, text)), None)
+

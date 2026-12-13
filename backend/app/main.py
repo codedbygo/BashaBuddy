@@ -311,6 +311,24 @@ async def extract_from_document(file: UploadFile = File(...), fields: str = Form
     return {"values": values}
 
 
+@app.post("/api/certificate/type")
+async def certificate_type(file: UploadFile = File(...)) -> dict:
+    """Which kind of certificate a photo or PDF is (income, caste, birth...), read with local OCR. Only the type is
+    returned; the file is never saved, logged or sent to an AI."""
+    from . import docread
+
+    data = await file.read(forms.MAX_UPLOAD_BYTES + 1)
+    if not data or len(data) > forms.MAX_UPLOAD_BYTES:
+        raise HTTPException(400, {"code": "invalid_input", "message": "Upload one photo or PDF up to 10 MB.", "retryable": False})
+    try:
+        lines = await run_in_threadpool(lambda: docread.read_lines(forms.upload_image(data, file.content_type or "")))
+    except forms.FormError as e:
+        raise HTTPException(400, e.as_dict()["error"])
+    except Exception:
+        raise HTTPException(400, {"code": "invalid_input", "message": "Could not read this file. Try a clear photo.", "retryable": False})
+    return {"type": docread.certificate_type(lines)}
+
+
 @app.get("/api/forms/page")
 def form_page(url: str = Query(max_length=500), page: int = Query(0, ge=0, le=3)) -> Response:
     try:

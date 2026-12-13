@@ -90,3 +90,12 @@ def test_aadhaar_back_gives_address_parts_and_keeps_the_pin():
     f = docread.facts(lines)
     assert f["pin"] == "500016" and f["relative"] == "RAMESH KUMAR" and f["locality"] == "GANDHI NAGAR" and f["town"] == "AMEERPET"
     assert "1234" not in f["address"]
+
+
+def test_certificate_type_from_title():
+    from app.docread import certificate_type
+
+    assert certificate_type(["GOVERNMENT OF ANDHRA PRADESH", "REVENUE DEPARTMENT", "INCOME CERTIFICATE"]) == "income-certificate"
+    assert certificate_type(["Integrated Community Certificate"]) == "caste-certificate"
+    assert certificate_type(["INCOME TAX DEPARTMENT", "Permanent Account Number Card"]) == "pan-card"
+    assert certificate_type(["a shopping receipt"]) is None

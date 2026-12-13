@@ -592,16 +592,8 @@ def page_image(url: str, page: int) -> bytes:
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 
-def extract_values(data: bytes, content_type: str, fields: list[dict]) -> dict[str, str]:
-    """Values for the given form fields, read from one photo or PDF, on this computer (local OCR). Kept in memory only:
-    nothing is saved, logged or sent anywhere. fields: [{key, label, kind, choices?}], Aadhaar and bank fields included."""
-    from . import docread
-
-    if not data or len(data) > MAX_UPLOAD_BYTES:
-        raise FormError("invalid_input", "Upload one photo or PDF up to 10 MB.")
-    fields = fields[:60]
-    if not fields:
-        raise FormError("invalid_input", "This form has no fields to fill from a document.")
+def upload_image(data: bytes, content_type: str) -> bytes:
+    """A photo as is; a PDF's first page rendered as a JPEG for OCR."""
     image = data
     if content_type == "application/pdf" or data.startswith(b"%PDF"):
         import pypdfium2 as pdfium
@@ -613,6 +605,20 @@ def extract_values(data: bytes, content_type: str, fields: list[dict]) -> dict[s
         buf = io.BytesIO()
         page.render(scale=3).to_pil().convert("RGB").save(buf, "JPEG", quality=90)
         image = buf.getvalue()
+    return image
+
+
+def extract_values(data: bytes, content_type: str, fields: list[dict]) -> dict[str, str]:
+    """Values for the given form fields, read from one photo or PDF, on this computer (local OCR). Kept in memory only:
+    nothing is saved, logged or sent anywhere. fields: [{key, label, kind, choices?}], Aadhaar and bank fields included."""
+    from . import docread
+
+    if not data or len(data) > MAX_UPLOAD_BYTES:
+        raise FormError("invalid_input", "Upload one photo or PDF up to 10 MB.")
+    fields = fields[:60]
+    if not fields:
+        raise FormError("invalid_input", "This form has no fields to fill from a document.")
+    image = upload_image(data, content_type)
     try:
         values = docread.match(fields, docread.facts(docread.read_lines(image)))
     except FormError:

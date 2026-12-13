@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Baby, Ear, FileText, GraduationCap, HandHeart, IdCard, ShieldCheck, ShoppingBasket, Sparkles, Sprout, Square, Volume2, type LucideIcon } from "lucide-react";
+import { Baby, ClipboardCheck, Ear, FileSearch, FileText, GraduationCap, HandHeart, IdCard, ShieldCheck, ShoppingBasket, Sparkles, Sprout, Square, Volume2, type LucideIcon } from "lucide-react";
 import { api } from "./api";
 import type { Lang } from "./i18n";
 import { listenOnce, speakAsync, stopSpeaking, type VoiceMode } from "./voice";
@@ -88,6 +88,20 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
+    key: "after", icon: ClipboardCheck,
+    label: { en: "After applying", hi: "आवेदन के बाद", te: "దరఖాస్తు తర్వాత", ta: "விண்ணப்பித்த பிறகு", kn: "ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ", mr: "अर्ज केल्यानंतर", ml: "അപേക്ഷിച്ച ശേഷം" },
+    schemes: [],
+    ask: {
+      en: ["My application was rejected. What can I do?", "How do I file a grievance about a delayed certificate?"],
+      hi: ["मेरा आवेदन खारिज हो गया। अब क्या करूँ?", "देरी से मिल रहे प्रमाण पत्र की शिकायत कैसे करूँ?"],
+      te: ["నా దరఖాస్తు తిరస్కరించబడింది. ఇప్పుడు ఏం చేయాలి?", "ఆలస్యమైన సర్టిఫికెట్ గురించి ఫిర్యాదు ఎలా చేయాలి?"],
+      ta: ["என் விண்ணப்பம் நிராகரிக்கப்பட்டது. இப்போது என்ன செய்வது?", "தாமதமான சான்றிதழ் பற்றி புகார் எப்படி அளிப்பது?"],
+      kn: ["ನನ್ನ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗಿದೆ. ಈಗ ಏನು ಮಾಡಬೇಕು?", "ತಡವಾದ ಪ್ರಮಾಣಪತ್ರದ ಬಗ್ಗೆ ದೂರು ಹೇಗೆ ನೀಡುವುದು?"],
+      mr: ["माझा अर्ज नाकारला गेला. आता काय करू?", "उशीर झालेल्या दाखल्याबद्दल तक्रार कशी करायची?"],
+      ml: ["എന്റെ അപേക്ഷ നിരസിച്ചു. ഇനി എന്ത് ചെയ്യണം?", "വൈകിയ സർട്ടിഫിക്കറ്റിനെക്കുറിച്ച് പരാതി എങ്ങനെ നൽകാം?"],
+    },
+  },
+  {
     key: "others", icon: IdCard,
     label: { en: "ID cards & others", hi: "पहचान पत्र और अन्य", te: "గుర్తింపు కార్డులు, ఇతరాలు", ta: "அடையாள அட்டைகள், பிற", kn: "ಗುರುತಿನ ಚೀಟಿ, ಇತರೆ", mr: "ओळखपत्रे व इतर", ml: "തിരിച്ചറിയൽ കാർഡുകൾ, മറ്റുള്ളവ" },
     schemes: ["aadhaar-update"],
@@ -103,7 +117,11 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
-export const CAT_TEXT: Record<"heading" | "askHint" | "aiChip" | "verified" | "listen" | "sayOne" | "options" | "notHeard", L> = {
+export const CAT_TEXT: Record<"heading" | "askHint" | "aiChip" | "verified" | "listen" | "sayOne" | "options" | "notHeard" | "explain" | "explainAsk" | "explainUnknown" | "reading", L> = {
+  explain: { en: "Explain my certificate (photo)", hi: "मेरा प्रमाण पत्र समझाएँ (फ़ोटो)", te: "నా సర్టిఫికెట్ వివరించండి (ఫోటో)", ta: "என் சான்றிதழை விளக்குங்கள் (புகைப்படம்)", kn: "ನನ್ನ ಪ್ರಮಾಣಪತ್ರ ವಿವರಿಸಿ (ಫೋಟೋ)", mr: "माझा दाखला समजावून सांगा (फोटो)", ml: "എന്റെ സർട്ടിഫിക്കറ്റ് വിശദീകരിക്കൂ (ഫോട്ടോ)" },
+  explainAsk: { en: "What is a {x}, what is it used for, and how long is it valid?", hi: "{x} क्या है, किस काम आता है और कितने समय तक मान्य रहता है?", te: "{x} అంటే ఏమిటి, దేనికి ఉపయోగపడుతుంది, ఎంత కాలం చెల్లుతుంది?", ta: "{x} என்றால் என்ன, எதற்குப் பயன்படும், எவ்வளவு காலம் செல்லுபடியாகும்?", kn: "{x} ಎಂದರೇನು, ಯಾವುದಕ್ಕೆ ಉಪಯೋಗ, ಎಷ್ಟು ಕಾಲ ಮಾನ್ಯ?", mr: "{x} म्हणजे काय, कशासाठी वापरतात आणि किती काळ वैध असतो?", ml: "{x} എന്താണ്, എന്തിന് ഉപയോഗിക്കുന്നു, എത്ര കാലം സാധുവാണ്?" },
+  explainUnknown: { en: "I could not tell which certificate this is. Try a clearer photo of the title.", hi: "पता नहीं चला कि यह कौन सा प्रमाण पत्र है। शीर्षक की साफ़ फ़ोटो लें।", te: "ఇది ఏ సర్టిఫికెట్ అని తెలియలేదు. శీర్షిక స్పష్టంగా ఉన్న ఫోటో తీయండి.", ta: "இது எந்தச் சான்றிதழ் என்று தெரியவில்லை. தலைப்பு தெளிவாகத் தெரியும் புகைப்படம் எடுங்கள்.", kn: "ಇದು ಯಾವ ಪ್ರಮಾಣಪತ್ರ ಎಂದು ತಿಳಿಯಲಿಲ್ಲ. ಶೀರ್ಷಿಕೆ ಸ್ಪಷ್ಟವಾಗಿರುವ ಫೋಟೋ ತೆಗೆಯಿರಿ.", mr: "हा कोणता दाखला आहे ते कळले नाही. शीर्षक स्पष्ट दिसेल असा फोटो घ्या.", ml: "ഇത് ഏത് സർട്ടിഫിക്കറ്റാണെന്ന് മനസ്സിലായില്ല. തലക്കെട്ട് വ്യക്തമായ ഫോട്ടോ എടുക്കൂ." },
+  reading: { en: "Reading the certificate…", hi: "प्रमाण पत्र पढ़ रहे हैं…", te: "సర్టిఫికెట్ చదువుతున్నాం…", ta: "சான்றிதழைப் படிக்கிறோம்…", kn: "ಪ್ರಮಾಣಪತ್ರ ಓದುತ್ತಿದ್ದೇವೆ…", mr: "दाखला वाचत आहोत…", ml: "സർട്ടിഫിക്കറ്റ് വായിക്കുന്നു…" },
   listen: { en: "Hear the options", hi: "विकल्प सुनें", te: "ఎంపికలు వినండి", ta: "தேர்வுகளைக் கேளுங்கள்", kn: "ಆಯ್ಕೆಗಳನ್ನು ಕೇಳಿ", mr: "पर्याय ऐका", ml: "ഓപ്ഷനുകൾ കേൾക്കൂ" },
   sayOne: { en: "What have you come for today? Say one of these.", hi: "आज आप किस काम से आए हैं? इनमें से एक बोलिए।", te: "ఈరోజు మీరు ఏ పని కోసం వచ్చారు? వీటిలో ఒకటి చెప్పండి.", ta: "இன்று எதற்காக வந்தீர்கள்? இவற்றில் ஒன்றைச் சொல்லுங்கள்.", kn: "ಇಂದು ನೀವು ಯಾವ ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ದೀರಿ? ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಹೇಳಿ.", mr: "आज तुम्ही कोणत्या कामासाठी आला आहात? यापैकी एक सांगा.", ml: "ഇന്ന് എന്തിനാണ് വന്നത്? ഇവയിൽ ഒന്ന് പറയൂ." },
   options: { en: "Say one of these, or ask your question.", hi: "इनमें से एक बोलिए, या अपना सवाल पूछिए।", te: "వీటిలో ఒకటి చెప్పండి, లేదా మీ ప్రశ్న అడగండి.", ta: "இவற்றில் ஒன்றைச் சொல்லுங்கள், அல்லது உங்கள் கேள்வியைக் கேளுங்கள்.", kn: "ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಹೇಳಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ.", mr: "यापैकी एक सांगा, किंवा तुमचा प्रश्न विचारा.", ml: "ഇവയിൽ ഒന്ന് പറയൂ, അല്ലെങ്കിൽ നിങ്ങളുടെ ചോദ്യം ചോദിക്കൂ." },
@@ -114,6 +132,9 @@ export const CAT_TEXT: Record<"heading" | "askHint" | "aiChip" | "verified" | "l
   verified: { en: "Checked facts", hi: "जाँची गई जानकारी", te: "తనిఖీ చేసిన సమాచారం", ta: "சரிபார்த்த தகவல்", kn: "ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿ", mr: "तपासलेली माहिती", ml: "പരിശോധിച്ച വിവരം" },
 };
 
+/** Types the OCR names that are not services in our data. */
+const CERT_NAMES: Record<string, string> = { "birth-certificate": "birth certificate", "pan-card": "PAN card", aadhaar: "Aadhaar card" };
+
 export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: VoiceMode; onAsk: (q: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
   const [reading, setReading] = useState<string | null>(null); // the card or chip being read aloud, highlighted
@@ -121,6 +142,21 @@ export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: 
   const [notice, setNotice] = useState<string | null>(null);
   const run = useRef<AbortController | null>(null);
   useEffect(() => () => run.current?.abort(), []);
+
+  /** Certificate explainer: local OCR names the type, then the usual answer path explains it. Only the type is sent on. */
+  async function explain(file: File | undefined) {
+    if (!file) return;
+    setNotice(CAT_TEXT.reading[lang]);
+    try {
+      const { type } = await api.certificateType(file);
+      if (!type) return setNotice(CAT_TEXT.explainUnknown[lang]);
+      setNotice(null);
+      const x = names[type] ?? CERT_NAMES[type] ?? type;
+      onAsk(CAT_TEXT.explainAsk[lang].replace("{x}", x));
+    } catch {
+      setNotice(CAT_TEXT.explainUnknown[lang]);
+    }
+  }
 
   /** For people who cannot read: say the question, read each card aloud while highlighting it, then listen. */
   async function talk() {
@@ -193,7 +229,7 @@ export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {CATEGORIES.map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key}
-            className={`group flex min-h-20 flex-col items-start gap-2 rounded-2xl p-3.5 text-left shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white/90 ring-black/5 hover:ring-brand/30"} ${reading === key ? "scale-105 ring-4 ring-saffron" : ""} ${key === "others" ? "col-span-2 sm:col-span-2" : ""}`}>
+            className={`group flex min-h-20 flex-col items-start gap-2 rounded-2xl p-3.5 text-left shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white/90 ring-black/5 hover:ring-brand/30"} ${reading === key ? "scale-105 ring-4 ring-saffron" : ""}`}>
             <span className={`grid size-9 place-items-center rounded-xl ${open === key ? "bg-white/20 text-white" : "bg-brand-soft text-brand"}`}><Icon className="size-5" aria-hidden /></span>
             <span className="text-[15px] font-medium leading-snug">{label[lang]}</span>
           </button>
@@ -208,6 +244,12 @@ export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: 
                 <ShieldCheck className="size-4 shrink-0" aria-label={CAT_TEXT.verified[lang]} />{names[id]}
               </button>
             ))}
+            {cat.key === "after" && (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-2 text-sm font-medium text-brand hover:bg-brand/15 focus-within:ring-2 focus-within:ring-saffron">
+                <FileSearch className="size-4 shrink-0" aria-hidden />{CAT_TEXT.explain[lang]}
+                <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => { explain(e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            )}
             {cat.ask[lang].map((q) => (
               <button key={q} onClick={() => onAsk(q)}
                 className={`inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-left text-sm font-medium text-ink ring-1 hover:ring-brand/30 ${reading === q ? "ring-4 ring-saffron" : "ring-black/10"}`}>

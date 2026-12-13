@@ -146,6 +146,12 @@ export const api = {
     body.append("fields", JSON.stringify(fields));
     return request<{ values: Record<string, string> }>("/api/forms/extract", { method: "POST", body }, 120_000);
   },
+  /** Which kind of certificate a photo is, read on the server with local OCR; only the type comes back. */
+  certificateType: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<{ type: string | null }>("/api/certificate/type", { method: "POST", body }, 60_000);
+  },
   formStates: (schemeId: string) => request<string[]>(`/api/forms/states?scheme_id=${encodeURIComponent(schemeId)}`),
   formPage: (url: string, page: number) => `${BASE}/api/forms/page?url=${encodeURIComponent(url)}&page=${page}`,
   health: () => request<{ status: string; speech_to_text: SttStatus }>("/health", {}, 15_000),

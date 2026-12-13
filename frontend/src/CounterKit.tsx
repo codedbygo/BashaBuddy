@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, CheckCircle2, Loader2, Mic, Printer, Share2, Square, Volume2, X } from "lucide-react";
+import { BellRing, Check, CheckCircle2, Loader2, MapPin, Mic, Printer, Share2, Square, Volume2, X } from "lucide-react";
 import { BackButton, useBackToClose } from "./back";
 import { api, type SchemeDetail } from "./api";
 import { STRINGS, type Lang, type Strings } from "./i18n";
@@ -223,6 +223,26 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
                   </li>
                 ))}
               </ul>
+              {/* Readiness: what is still missing before the trip. Screen only. */}
+              {(() => {
+                const all = schemes.en.required_documents.length;
+                const missing = schemes.local.required_documents.filter((_, i) => !have.has(i));
+                return (
+                  <div role="status" className={`mt-3 rounded-2xl p-3 text-sm font-medium print:hidden ${missing.length ? "bg-saffron-soft text-[#7a4510]" : "bg-emerald-50 text-emerald-800"}`}>
+                    {missing.length ? <>{t.kitMissing.replace("{n}", String(missing.length))} {missing.join(", ")}</> : t.kitReady.replace("{n}", String(all))}
+                  </div>
+                );
+              })()}
+              {/* Office locator: a generic Maps search, nothing about the user goes in it. */}
+              <a href="https://www.google.com/maps/search/?api=1&query=MeeSeva+Common+Service+Centre+near+me" target="_blank" rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand hover:bg-brand/15 print:hidden">
+                <MapPin className="size-4" aria-hidden />{t.kitOffice}
+              </a>
+              {/* Deadline reminder: an all-day calendar event 7 days out, to check the status. Service name only. */}
+              <a href={reminderLink(schemes.en.name)} target="_blank" rel="noopener noreferrer"
+                className="ml-2 mt-3 inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2.5 text-sm font-semibold text-brand hover:bg-brand/15 print:hidden">
+                <BellRing className="size-4" aria-hidden />{t.kitRemind}
+              </a>
 
               {filled.length > 0 && (
                 <section className="mt-6 border-t border-black/10 pt-5">
@@ -310,4 +330,12 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
     </div>,
     document.body,
   );
+}
+
+/** Google Calendar link for an all-day reminder `days` from today. */
+function reminderLink(service: string, days = 7): string {
+  const d = new Date(Date.now() + days * 864e5);
+  const ymd = (x: Date) => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, "0")}${String(x.getDate()).padStart(2, "0")}`;
+  const q = new URLSearchParams({ action: "TEMPLATE", text: `${service}: check the status`, dates: `${ymd(d)}/${ymd(new Date(d.getTime() + 864e5))}`, details: "Check your application status with the acknowledgement number. Prepared with BhashaBuddy." });
+  return `https://calendar.google.com/calendar/render?${q}`;
 }
