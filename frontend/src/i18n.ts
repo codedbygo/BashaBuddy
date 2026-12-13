@@ -17,8 +17,8 @@ export const LANGS: { code: Lang; label: string; speech: string }[] = [
 
 const en = {
   tagline: "Your guide to public services",
-  headline: "Government services, explained in your language.",
-  subtitle: "Ask about schemes, certificates, scholarships, and public services. Speak naturally and get simple guidance.",
+  headline: "Hi! What do you need today?",
+  subtitle: "A certificate, a pension, a ration card? Just say it in your language. We tell you what to carry and fill the form with you.",
   demoBanner: "Demo information. Verify eligibility and requirements with the official government portal.",
   tapToSpeak: "Tap to speak",
   orType: "or type your question",
@@ -202,8 +202,8 @@ export type Strings = typeof en;
 
 const hi: Strings = {
   tagline: "सरकारी सेवाओं में आपका साथी",
-  headline: "सरकारी सेवाएँ, आपकी भाषा में।",
-  subtitle: "योजनाओं, प्रमाण पत्रों, छात्रवृत्ति और सरकारी सेवाओं के बारे में पूछें। सहज बोलें और आसान मार्गदर्शन पाएँ।",
+  headline: "नमस्ते! आज आपको क्या चाहिए?",
+  subtitle: "सर्टिफिकेट, पेंशन, राशन कार्ड? बस अपनी भाषा में बोलिए। हम बताएँगे क्या साथ ले जाना है, और फ़ॉर्म आपके साथ भरेंगे।",
   demoBanner: "डेमो जानकारी। पात्रता और ज़रूरी बातें आधिकारिक सरकारी पोर्टल पर जाँचें।",
   tapToSpeak: "बोलने के लिए दबाएँ",
   orType: "या अपना सवाल लिखें",
@@ -385,8 +385,8 @@ const hi: Strings = {
 
 const te: Strings = {
   tagline: "ప్రజా సేవలకు మీ తోడు",
-  headline: "ప్రభుత్వ సేవలు, మీ భాషలో.",
-  subtitle: "పథకాలు, ధృవీకరణ పత్రాలు, స్కాలర్‌షిప్‌లు, ప్రజా సేవల గురించి అడగండి. సహజంగా మాట్లాడి, సులభమైన సమాచారం పొందండి.",
+  headline: "నమస్తే! ఈరోజు మీకు ఏం కావాలి?",
+  subtitle: "సర్టిఫికెట్, పింఛను, రేషన్ కార్డు? మీ భాషలో చెప్పండి చాలు. ఏ పత్రాలు తీసుకెళ్లాలో చెప్పి, ఫారం మీతో కలిసి నింపుతాం.",
   demoBanner: "డెమో సమాచారం. అర్హత మరియు అవసరాలను అధికారిక ప్రభుత్వ పోర్టల్‌లో ధృవీకరించుకోండి.",
   tapToSpeak: "మాట్లాడటానికి నొక్కండి",
   orType: "లేదా మీ ప్రశ్నను టైప్ చేయండి",
