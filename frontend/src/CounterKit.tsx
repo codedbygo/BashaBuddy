@@ -17,8 +17,10 @@ type Field = { value: string; spoken?: string };
  * the documents they have ticked, and optionally an English draft of their details for the form.
  * Details stay in this component's state only: never sent to the server, never saved.
  */
-export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClose, detail }: {
+export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClose, detail, onForm }: {
   lang: Lang; t: Strings; schemeId: string; startWithForm: boolean; voiceMode: VoiceMode; onClose: () => void;
+  /** Opens the official government form for this scheme (same screen as "Fill form" in chat), instead of the English draft below. */
+  onForm?: () => void;
   /** For an AI answer: its points become the checklist (no scheme in our data to load). */
   detail?: SchemeDetail;
 }) {
@@ -248,7 +250,12 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
               <p className="mt-4 text-xs text-muted">{en.kitFooter}</p>
             </article>
 
-            {/* Form helper: inputs are not printed; the draft above is. */}
+            {onForm ? (
+              <button onClick={onForm} className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-lg font-semibold text-white shadow-card hover:bg-brand-dark print:hidden">
+                <Mic className="size-5" aria-hidden />{t.fillForm}
+              </button>
+            ) : (
+            /* Form helper: inputs are not printed; the draft above is. */
             <section ref={formRef} className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5 print:hidden" aria-labelledby="form-title">
               <h3 id="form-title" className="text-lg font-bold">{t.formTitle}</h3>
               <p className="mt-1 text-sm text-muted">{t.formIntro}</p>
@@ -296,6 +303,7 @@ export function CounterKit({ lang, t, schemeId, startWithForm, voiceMode, onClos
                 })}
               </div>
             </section>
+            )}
           </>
         )}
       </div>

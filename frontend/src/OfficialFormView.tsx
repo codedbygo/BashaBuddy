@@ -20,7 +20,9 @@ export function OfficialFormView({ lang, t, schemeId, voiceMode, onClose, title 
   /** No scheme (an AI answer): go straight to the standard form with this title. */
   title?: string;
 }) {
-  const [state, setState] = useState(DEFAULT_STATE[lang]);
+  // The state picked last time stays picked: every form after it is for the same state.
+  const [state, setStateRaw] = useState(() => { try { return localStorage.getItem("bb-state") || DEFAULT_STATE[lang]; } catch { return DEFAULT_STATE[lang]; } });
+  const setState = (s: string) => { setStateRaw(s); try { localStorage.setItem("bb-state", s); } catch { /* private window: per form only */ } };
   const [load, setLoad] = useState<Load>({ state: "loading", step: "finding" });
   const [ready, setReady] = useState<string[]>([]); // states whose official form is saved and readable
   useEffect(() => {

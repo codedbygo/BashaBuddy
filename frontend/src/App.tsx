@@ -486,7 +486,8 @@ export default function App() {
       {overlay?.kind === "kit" && overlay.form && !overlay.draft ? (
         <OfficialFormView lang={lang} t={t} schemeId={overlay.schemeId} title={overlay.title} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
       ) : overlay?.kind === "kit" && (
-        <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} detail={overlay.detail} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)} />
+        <CounterKit lang={lang} t={t} schemeId={overlay.schemeId} detail={overlay.detail} startWithForm={overlay.form} voiceMode={voiceMode} onClose={() => setOverlay(null)}
+          onForm={overlay.schemeId ? () => setOverlay({ ...overlay, form: true, draft: false }) : undefined} />
       )}
     </div>
   );

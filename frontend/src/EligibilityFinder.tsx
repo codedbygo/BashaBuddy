@@ -17,7 +17,7 @@ type Busy = "speaking" | "listening" | "loading" | null;
 
 /** The questions still relevant to these answers, in order. Pregnancy is skipped for men and outside 15 to 50. */
 function questions(a: Answers): Key[] {
-  const askPregnant = a.gender !== "male" && a.gender !== "other" && (a.age == null || (a.age >= 15 && a.age <= 50));
+  const askPregnant = a.gender !== "male" && a.gender !== "other" && (a.age == null || (a.age >= 19 && a.age <= 50));
   return ["who", "age", "gender", ...(askPregnant ? (["pregnant"] as Key[]) : []), "occupation", "low_income"];
 }
 const nextKey = (a: Answers) => questions(a).find((k) => !(k in a));
@@ -216,7 +216,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, focus, onKit,
                 <button onClick={restart} className="flex h-10 items-center gap-1.5 rounded-full bg-sand px-3 text-sm font-semibold"><RotateCcw className="size-4" aria-hidden />{t.efRestart}</button>
               </div>
             </div>
-            {(members.length > 0 || answers.who) && <p className="-mt-2 font-semibold text-brand">{t.efFor.replace("{who}", currentLabel)}</p>}
+            {(members.length > 0 || (answers.who && answers.who !== "me")) && <p className="-mt-2 font-semibold text-brand">{t.efFor.replace("{who}", currentLabel)}</p>}
             <p className="text-muted" role="status">{result.message}</p>
             {members.length > 0 && (
               <div className="rounded-3xl bg-white/80 p-4 shadow-card ring-1 ring-black/5">
