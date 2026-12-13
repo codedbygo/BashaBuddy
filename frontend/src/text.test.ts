@@ -154,4 +154,8 @@ test("official form understands spoken answers", async () => {
   assert.equal(parseFieldValue(f("connection"), "14.2 kg"), "14");
   assert.equal(parseFieldValue(f("connection"), "5 kg double"), "5x2");
   assert.equal(parseFieldValue(f("connection"), "చిన్న ఒకటి"), "5");
+  const gender = { ...f("first"), key: "g", label: { ...f("first").label, en: "Gender" } };
+  assert.equal(parseFieldValue(gender, "పురుషుడు"), "MALE");
+  assert.equal(parseFieldValue(gender, "महिला"), "FEMALE");
+  assert.equal(parseFieldValue(f("first"), "పురుషుడు"), "PURUSHUDU"); // a name box keeps the spoken word
 });

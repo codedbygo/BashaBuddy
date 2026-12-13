@@ -1,5 +1,5 @@
 import type { Lang } from "./i18n";
-import { classifyYesNo, digitsOnly, transliterate } from "./text.ts";
+import { classifyYesNo, digitsOnly, parseGender, transliterate } from "./text.ts";
 
 /**
  * Real government forms, drawn over the official page so the printout is the form the counter expects.
@@ -109,6 +109,9 @@ export function parseFieldValue(f: FormField, raw: string): string {
     return hit?.value ?? "";
   }
   if (f.kind === "yesno") return classifyYesNo(text) ?? "";
+  // "పురుషుడు" means male: a gender box gets the English word, not the Telugu word in English letters.
+  const gender = /gender|\bsex\b/i.test(f.label.en) ? parseGender(text) : null;
+  if (gender) return gender.toUpperCase();
   return transliterate(text).toUpperCase().replace(/[^A-Z0-9 /,-]/g, "").replace(/\s+/g, " ").trim().slice(0, f.max ?? 60);
 }
 
