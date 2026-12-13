@@ -53,3 +53,32 @@ def test_upload_through_the_api_with_real_local_ocr():
 def test_ocr_letter_for_digit_mixups_are_fixed_in_numbers_only():
     assert docread._fix_digits("Telangana-5oo001") == "Telangana-500001"
     assert docread._fix_digits("Gollapalli") == "Gollapalli"  # a word, not a number
+
+
+def test_pan_card_name_and_father_come_from_around_the_label():
+    lines = ["INCOME TAX DEPARTMENT", "GOVT.OF INDIA", "Permanent Account Number Card", "ABCDE1234F",
+             "RAVI KUMAR", "/Father'sName", "RAMESH KUMAR", "15/08/1990", "&/Signature"]
+    f = docread.facts(lines)
+    assert f["name"] == "RAVI KUMAR" and f["relative"] == "RAMESH KUMAR" and f["pan"] == "ABCDE1234F" and f["dob"] == "15081990"
+
+
+def test_aadhaar_issue_date_is_not_the_date_of_birth():
+    f = docread.facts(["Aadhaar no.issued:01/02/2015", "Government of India", "Ravi Kumar", "6/D0B:15/08/1990", "MALE"])
+    assert f["dob"] == "15081990" and f["name"] == "RAVI KUMAR"
+
+
+def test_sideways_photo_is_turned_upright():
+    from PIL import Image, ImageDraw, ImageFont
+
+    try:
+        font = ImageFont.truetype("DejaVuSans.ttf", 30)
+    except OSError:
+        font = ImageFont.load_default(size=30)
+    img = Image.new("RGB", (1000, 460), "white")
+    d = ImageDraw.Draw(img)
+    for i, line in enumerate(["Government of India", "Ravi Kumar", "DOB: 15/08/1990", "1234 5678 9012"]):
+        d.text((60, 60 + i * 90), line, fill="black", font=font)
+    buf = io.BytesIO()
+    img.rotate(-90, expand=True).save(buf, "JPEG")
+    f = docread.facts(docread.read_lines(buf.getvalue()))
+    assert f["name"] == "RAVI KUMAR" and f["dob"] == "15081990" and f["aadhaar"] == "123456789012"

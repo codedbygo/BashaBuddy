@@ -14,7 +14,8 @@ STATES = ["Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh
           "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand",
           "West Bengal", "Delhi", "Jammu and Kashmir", "Ladakh", "Puducherry", "Chandigarh"]
 NOT_A_NAME = ("government", "india", "unique", "identification", "authority", "aadhaar", "aadhar", "dob", "birth", "male",
-              "female", "address", "vid", "enrolment", "download", "issue", "sample", "card", "help", "www", "mobile", "year")
+              "female", "address", "vid", "enrolment", "download", "issue", "sample", "card", "help", "www", "mobile", "year",
+              "father", "name", "income", "tax", "department", "permanent", "account", "number", "signature", "govt")
 
 
 @lru_cache(maxsize=1)
@@ -32,8 +33,23 @@ def read_lines(image_bytes: bytes) -> list[str]:
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
     img.thumbnail((2000, 2000))
     res, _ = _ocr()(np.array(img))
+    if _sideways(res):  # a card photographed sideways: read it both ways turned upright and keep the clearer reading
+        tries = [_ocr()(np.array(img.rotate(a, expand=True)), use_cls=False)[0] or [] for a in (90, 270)]
+        res = max(tries, key=lambda r: sum(float(c) * len(t) for _, t, c in r))
     rows = sorted(res or [], key=lambda r: (min(p[1] for p in r[0]), min(p[0] for p in r[0])))
     return [t.strip() for _, t, conf in rows if float(conf) > 0.6 and t.strip() and sum(c.isascii() for c in t) > 0.8 * len(t)]
+
+
+def _sideways(res) -> bool:
+    """Most text boxes taller than wide: the text runs up or down the photo."""
+    boxes = [b for b, t, _ in res or [] if len(t) >= 4]
+    tall = sum((b[2][1] - b[0][1]) > 1.5 * (b[2][0] - b[0][0]) for b in boxes)
+    return bool(boxes) and tall > len(boxes) / 2
+
+
+def _name_like(line: str) -> str:
+    words = _spaced(re.sub(r"[^A-Za-z .]", "", line)).strip()
+    return words if len(words) >= 3 and not any(w in words.lower() for w in NOT_A_NAME) else ""
 
 
 def _fix_digits(line: str) -> str:
@@ -56,22 +72,32 @@ def facts(lines: list[str]) -> dict[str, str]:
     out: dict[str, str] = {}
     if m := re.search(r"(?<!\d)(\d{4})\s?(\d{4})\s?(\d{4})(?!\s?\d)", flat):
         out["aadhaar"] = "".join(m.groups())
-    dated = [(i, m) for i, line in enumerate(lines) if (m := re.search(r"(\d{2})[/\-.](\d{2})[/\-.](\d{4})", line))]
+    dated = [(i, m) for i, line in enumerate(lines)
+             if (m := re.search(r"(\d{2})[/\-.](\d{2})[/\-.](\d{4})", line)) and not re.search(r"issue|download|print", line, re.I)]
     dob_i = None
     if dated:  # the date on a "DOB" / "Date of Birth" line, else the first date on the card
-        dob_i, m = next(((i, m) for i, m in dated if re.search(r"dob|birth", lines[i], re.I)), dated[0])
+        dob_i, m = next(((i, m) for i, m in dated if re.search(r"d[o0]b|birth", lines[i], re.I)), dated[0])
         out["dob"] = "".join(m.groups())
     elif yob := next(((i, m) for i, line in enumerate(lines) if (m := re.search(r"year of birth\s*:?\s*(\d{4})", line, re.I))), None):
         dob_i, out["birth_year"] = yob[0], yob[1].group(1)
     if m := re.search(r"\b(female|male|transgender)\b", flat, re.I):
         out["gender"] = m.group(1).capitalize()
-    if dob_i is not None:  # Aadhaar front: the name is printed just above the date of birth
+    label = next((i for i, line in enumerate(lines) if re.search(r"father|husband", line, re.I)), None)
+    if label is not None:  # PAN and similar: "Name" above the "Father's Name" label, the father's name below it
+        before = [_name_like(x) for x in lines[:label] if " " in _name_like(x)]
+        after = [_name_like(x) for x in lines[label + 1:] if " " in _name_like(x)]
+        if before:
+            out["name"] = before[-1].upper()
+        if after:
+            out["relative"] = after[0].upper()
+    if "name" not in out and dob_i is not None:  # Aadhaar front: the name is printed just above the date of birth
         for line in reversed(lines[max(0, dob_i - 3):dob_i]):
-            words = _spaced(re.sub(r"[^A-Za-z .]", "", line)).strip()
-            if len(words) >= 3 and not any(w in words.lower() for w in NOT_A_NAME):
+            if words := _name_like(line):
                 out["name"] = words.upper()
                 break
-    if m := re.search(r"\b[SDWC]\s?/\s?O[:.\s]+([A-Za-z .]+?)(?:,|\n|$)", text, re.I):
+    if m := re.search(r"\b([A-Z]{5}\d{4}[A-Z])\b", flat):
+        out["pan"] = m.group(1)
+    if m := re.search(r"\b[SDWC]\s?/\s?O[:.\s]+([A-Za-z .]+?)(?:,|\n|$)", text, re.I):  # Aadhaar back: S/O, W/O ...
         out["relative"] = _spaced(m.group(1).strip()).upper()
     if m := re.search(r"address\s*:?\s*(.+)", text, re.I | re.S):
         addr = re.sub(r"\b[SDWC]\s?/\s?O[:.\s]+[A-Za-z .]+?,", "", m.group(1).split("Mobile")[0])
@@ -98,7 +124,7 @@ def facts(lines: list[str]) -> dict[str, str]:
 
 
 # field key/label words -> fact (first match wins; relatives are checked before the applicant's own name)
-RULES = [(r"aadh?aa?r|\buid\b", "aadhaar"), (r"father|husband|guardian|relative|spouse|s/o", "relative"),
+RULES = [(r"aadh?aa?r|\buid\b", "aadhaar"), (r"\bpan\b|permanent account", "pan"), (r"father|husband|guardian|relative|spouse|s/o", "relative"),
          (r"mother", None), (r"birth|\bdob\b", "dob"), (r"gender|\bsex\b", "gender"), (r"mobile|phone", "mobile"),
          (r"\bpin\b|pin_?code|postal", "pin"), (r"\bstate\b", "state"), (r"district", "district"),
          (r"house|door|flat", "house"), (r"ifsc", "ifsc"), (r"account", "account"), (r"\bage\b", "age"),
