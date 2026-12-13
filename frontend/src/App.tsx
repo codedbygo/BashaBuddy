@@ -339,8 +339,8 @@ export default function App() {
             </button>
           </section>
         )}
-        <p role="note" className="flex items-start gap-2 rounded-2xl border border-saffron/30 bg-saffron-soft px-4 py-3 text-sm text-[#7a4510]">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p role="note" className="mx-auto flex w-fit max-w-full items-start gap-1.5 rounded-full bg-saffron-soft px-3 py-1.5 text-xs text-[#7a4510] ring-1 ring-saffron/25">
+          <Info className="mt-px size-3.5 shrink-0" aria-hidden />
           {t.demoBanner}
         </p>
 
@@ -553,7 +553,7 @@ function Hero({ t, lang, voiceMode, phase, speaking, voiceAvailable, disabled, o
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
-      <section className="pb-6 pt-8 text-center">
+      <section className="pb-8 pt-6 text-center">
         <h2 className="text-balance font-display text-4xl font-bold leading-[1.1] sm:text-5xl">{t.headline}</h2>
         <p className="mx-auto mt-3 max-w-md text-pretty text-muted">{t.subtitle}</p>
 
@@ -566,30 +566,33 @@ function Hero({ t, lang, voiceMode, phase, speaking, voiceAvailable, disabled, o
           </button>
           <p className="font-semibold text-brand">{recording ? t.listening : phase === "transcribing" ? t.transcribing : voiceAvailable ? t.tapToSpeak : t.voiceOff}</p>
           <p className="text-sm text-muted">{t.orType} ↓</p>
-          {voiceAvailable && (
-            <button onClick={onHandsFree} className="mt-3 flex w-full max-w-sm items-center gap-3 rounded-2xl bg-brand-soft p-3 text-left ring-1 ring-brand/15 transition hover:bg-brand/15">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-white"><Ear className="size-6" aria-hidden /></span>
-              <span>
-                <span className="block font-semibold text-brand">{t.handsFree}</span>
-                <span className="block text-sm text-muted">{t.handsFreeHint}</span>
-              </span>
-            </button>
-          )}
           {micError && <p role="alert" className="flex max-w-sm items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-left text-sm text-red-800 ring-1 ring-red-200"><MicOff className="mt-0.5 size-4 shrink-0" aria-hidden />{micError}</p>}
         </div>
       </section>
 
-      <button onClick={onFinder} className="mb-6 flex w-full items-center gap-4 rounded-3xl bg-linear-to-br from-saffron to-saffron-deep p-4 text-left text-white shadow-glow-saffron transition hover:-translate-y-0.5 hover:brightness-105">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Sparkles className="size-7" aria-hidden /></span>
-        <span className="min-w-0">
-          <span className="block text-lg font-bold leading-snug">{t.efTitle}</span>
-          <span className="block text-sm text-white/90">{t.efHint}</span>
-        </span>
-      </button>
-
       <Categories lang={lang} voiceMode={voiceMode} onAsk={onAsk} />
 
-      <section className="mt-6 rounded-3xl bg-white/90 p-5 shadow-card ring-1 ring-black/5">
+      {/* Two bigger paths, after the everyday categories: find my schemes, and a no-reading mode. */}
+      <div className={`mt-6 grid gap-3 ${voiceAvailable ? "sm:grid-cols-2" : ""}`}>
+        <button onClick={onFinder} className="flex w-full items-center gap-4 rounded-3xl bg-linear-to-br from-saffron to-saffron-deep p-4 text-left text-white shadow-glow-saffron transition hover:-translate-y-0.5 hover:brightness-105">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Sparkles className="size-7" aria-hidden /></span>
+          <span className="min-w-0">
+            <span className="block text-lg font-bold leading-snug">{t.efTitle}</span>
+            <span className="block text-sm text-white/90">{t.efHint}</span>
+          </span>
+        </button>
+        {voiceAvailable && (
+          <button onClick={onHandsFree} className="flex w-full items-center gap-4 rounded-3xl bg-linear-to-br from-brand-bright to-brand-dark p-4 text-left text-white shadow-glow transition hover:-translate-y-0.5 hover:brightness-110">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/20"><Ear className="size-7" aria-hidden /></span>
+            <span className="min-w-0">
+              <span className="block text-lg font-bold leading-snug">{t.handsFree}</span>
+              <span className="block text-sm text-white/90">{t.handsFreeHint}</span>
+            </span>
+          </button>
+        )}
+      </div>
+
+      <section className="mt-6 rounded-3xl bg-white/60 p-5 ring-1 ring-black/5">
         <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-brand" aria-hidden />{t.trustTitle}</h3>
         <ul className="mt-3 space-y-2.5 text-sm text-muted">
           {[{ i: Lock, s: t.trust1 }, { i: MicOff, s: t.trust2 }, { i: Info, s: t.trust3 }].map(({ i: I, s }) => (
@@ -607,6 +610,30 @@ function Hero({ t, lang, voiceMode, phase, speaking, voiceAvailable, disabled, o
           </button>
         )}
       </section>
+    </div>
+  );
+}
+
+/** Answer text as the eye reads it: "•" lines become a list, "Heading:" lines bold, the rest paragraphs. Text only, never HTML. */
+function AnswerBody({ text }: { text: string }) {
+  const blocks: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const item = /^[•\-*]\s*/.test(line);
+    const last = blocks[blocks.length - 1];
+    if (last && last.list === item && item) last.lines.push(line.replace(/^[•\-*]\s*/, ""));
+    else blocks.push({ list: item, lines: [item ? line.replace(/^[•\-*]\s*/, "") : line] });
+  }
+  return (
+    <div className="space-y-2.5 text-[16px] leading-relaxed">
+      {blocks.map((b, i) => b.list ? (
+        <ul key={i} className="space-y-1.5">
+          {b.lines.map((l, j) => <li key={j} className="flex gap-2.5"><span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-brand" />{l}</li>)}
+        </ul>
+      ) : (
+        <p key={i} className={/[:：]$/.test(b.lines[0]) ? "font-semibold text-ink" : ""}>{b.lines[0]}</p>
+      ))}
     </div>
   );
 }
@@ -648,7 +675,7 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
           <Sparkles className="size-3.5" aria-hidden />{CAT_TEXT.aiChip[data.language]}
         </p>
       )}
-      <p className="whitespace-pre-line text-[16px] leading-relaxed">{body}</p>
+      <AnswerBody text={body} />
       {/* With no verified URL, the answer text already ends with "Please verify through the official portal". */}
       {data.scheme?.official_source && (
         <p className="mt-3 text-sm">
@@ -660,10 +687,10 @@ function AssistantCard({ msg, t, speaking, onSpeak, onAsk, onKit, onFinder, onFe
       {data.scheme?.state_portals && (
         <div className="mt-2 text-sm">
           <p className="font-medium text-muted">{data.scheme.state_portals.label}</p>
-          <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
             {data.scheme.state_portals.links.map((p) => (
               <li key={p.url}>
-                <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-medium text-brand underline underline-offset-2">
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full bg-sand px-2.5 py-1 text-xs font-medium text-brand ring-1 ring-black/5 hover:bg-brand-soft">
                   {p.state} <ExternalLink className="size-3.5" aria-hidden />
                 </a>
               </li>

@@ -7,12 +7,12 @@ import { bestMatch } from "./text";
 
 // Machine-drafted translations for ta, kn, mr, ml; review with a native speaker before real use.
 type L = Record<Lang, string>;
-type Category = { key: string; icon: LucideIcon; label: L; schemes: string[]; ask: Record<Lang, string[]> };
+type Category = { key: string; icon: LucideIcon; tone?: string; label: L; schemes: string[]; ask: Record<Lang, string[]> };
 
 /** Verified services come first (facts from our data); `ask` are other questions answered by the AI and marked unverified. */
 export const CATEGORIES: Category[] = [
   {
-    key: "students", icon: GraduationCap,
+    key: "students", tone: "bg-sky-100 text-sky-700", icon: GraduationCap,
     label: { en: "Students", hi: "छात्र", te: "విద్యార్థులు", ta: "மாணவர்கள்", kn: "ವಿದ್ಯಾರ್ಥಿಗಳು", mr: "विद्यार्थी", ml: "വിദ്യാർത്ഥികൾ" },
     schemes: ["national-scholarship", "income-certificate", "caste-certificate", "residence-certificate"],
     ask: {
@@ -26,13 +26,13 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "ration", icon: ShoppingBasket,
+    key: "ration", tone: "bg-amber-100 text-amber-700", icon: ShoppingBasket,
     label: { en: "Ration & gas", hi: "राशन और गैस", te: "రేషన్, గ్యాస్", ta: "ரேஷன், எரிவாயு", kn: "ಪಡಿತರ, ಗ್ಯಾಸ್", mr: "रेशन व गॅस", ml: "റേഷൻ, ഗ്യാസ്" },
     schemes: ["ration-card", "pm-ujjwala"],
     ask: { en: [], hi: [], te: [], ta: [], kn: [], mr: [], ml: [] },
   },
   {
-    key: "pension", icon: HandHeart,
+    key: "pension", tone: "bg-rose-100 text-rose-700", icon: HandHeart,
     label: { en: "Pension", hi: "पेंशन", te: "పింఛను", ta: "ஓய்வூதியம்", kn: "ಪಿಂಚಣಿ", mr: "पेन्शन", ml: "പെൻഷൻ" },
     schemes: ["old-age-pension"],
     ask: {
@@ -46,7 +46,7 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "farmers", icon: Sprout,
+    key: "farmers", tone: "bg-lime-100 text-lime-700", icon: Sprout,
     label: { en: "Farmers", hi: "किसान", te: "రైతులు", ta: "விவசாயிகள்", kn: "ರೈತರು", mr: "शेतकरी", ml: "കർഷകർ" },
     schemes: ["pm-kisan"],
     ask: {
@@ -60,7 +60,7 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "women", icon: Baby,
+    key: "women", tone: "bg-fuchsia-100 text-fuchsia-700", icon: Baby,
     label: { en: "Women & children", hi: "महिलाएँ और बच्चे", te: "మహిళలు, పిల్లలు", ta: "பெண்கள், குழந்தைகள்", kn: "ಮಹಿಳೆಯರು, ಮಕ್ಕಳು", mr: "महिला व मुले", ml: "സ്ത്രീകൾ, കുട്ടികൾ" },
     schemes: ["pmmvy-maternity", "pm-ujjwala"],
     ask: {
@@ -74,7 +74,7 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "certificates", icon: FileText,
+    key: "certificates", tone: "bg-indigo-100 text-indigo-700", icon: FileText,
     label: { en: "Certificates", hi: "प्रमाण पत्र", te: "ధృవీకరణ పత్రాలు", ta: "சான்றிதழ்கள்", kn: "ಪ್ರಮಾಣಪತ್ರಗಳು", mr: "दाखले", ml: "സർട്ടിഫിക്കറ്റുകൾ" },
     schemes: ["income-certificate", "caste-certificate", "residence-certificate"],
     ask: {
@@ -88,7 +88,7 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "after", icon: ClipboardCheck,
+    key: "after", tone: "bg-teal-100 text-teal-700", icon: ClipboardCheck,
     label: { en: "After applying", hi: "आवेदन के बाद", te: "దరఖాస్తు తర్వాత", ta: "விண்ணப்பித்த பிறகு", kn: "ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ", mr: "अर्ज केल्यानंतर", ml: "അപേക്ഷിച്ച ശേഷം" },
     schemes: [],
     ask: {
@@ -102,7 +102,7 @@ export const CATEGORIES: Category[] = [
     },
   },
   {
-    key: "others", icon: IdCard,
+    key: "others", tone: "bg-orange-100 text-orange-700", icon: IdCard,
     label: { en: "ID cards & others", hi: "पहचान पत्र और अन्य", te: "గుర్తింపు కార్డులు, ఇతరాలు", ta: "அடையாள அட்டைகள், பிற", kn: "ಗುರುತಿನ ಚೀಟಿ, ಇತರೆ", mr: "ओळखपत्रे व इतर", ml: "തിരിച്ചറിയൽ കാർഡുകൾ, മറ്റുള്ളവ" },
     schemes: ["aadhaar-update"],
     ask: {
@@ -226,12 +226,12 @@ export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: 
         )}
       </div>
       {notice && <p role="status" className="mb-2 text-sm text-muted">{notice}</p>}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-        {CATEGORIES.map(({ key, icon: Icon, label }) => (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {CATEGORIES.map(({ key, icon: Icon, label, tone }) => (
           <button key={key} onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key}
-            className={`group flex min-h-20 flex-col items-start gap-2 rounded-2xl p-3.5 text-left shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white/90 ring-black/5 hover:ring-brand/30"} ${reading === key ? "scale-105 ring-4 ring-saffron" : ""}`}>
-            <span className={`grid size-9 place-items-center rounded-xl ${open === key ? "bg-white/20 text-white" : "bg-brand-soft text-brand"}`}><Icon className="size-5" aria-hidden /></span>
-            <span className="text-[15px] font-medium leading-snug">{label[lang]}</span>
+            className={`group flex min-h-28 flex-col items-center justify-center gap-2.5 rounded-2xl p-3 text-center shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white ring-black/5 hover:ring-brand/30"} ${reading === key ? "scale-105 ring-4 ring-saffron" : ""}`}>
+            <span className={`grid size-14 place-items-center rounded-2xl ${open === key ? "bg-white/20 text-white" : tone ?? "bg-brand-soft text-brand"}`}><Icon className="size-8" strokeWidth={1.75} aria-hidden /></span>
+            <span className="text-[15px] font-semibold leading-snug">{label[lang]}</span>
           </button>
         ))}
       </div>
