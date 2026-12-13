@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, FileUp, Loader2, Lock, Mic, Printer, ShieldCheck, Square, X } from "lucide-react";
+import { ExternalLink, FileUp, Loader2, Lock, Mic, Printer, Share2, ShieldCheck, Square, X } from "lucide-react";
 import { BackButton, useBackToClose } from "./back";
 import { api, ApiError } from "./api";
 import { DEFAULT_STATE, FORM_STATUS, FORM_TEXT, LAYOUTS, STATES, STD_LABEL_X, UPLOAD_TEXT, parseFieldValue, standardForm, type FormField, type OfficialForm } from "./forms";
@@ -70,6 +70,8 @@ export function OfficialFormView({ lang, t, schemeId, voiceMode, onClose, title 
           </select>
         </label>
         {load.state === "ready" && <button onClick={() => window.print()} aria-label={t.print} className="flex h-10 items-center gap-1.5 rounded-full bg-brand-soft px-3 text-sm font-semibold text-brand"><Printer className="size-4" aria-hidden /><span className="hidden sm:inline">{t.print}</span></button>}
+        {/* Form name and official link only: answers (Aadhaar, address) never go into a share link. */}
+        {load.state === "ready" && <a href={`https://wa.me/?text=${encodeURIComponent(`${load.form.title}${load.form.source ? `\n${load.form.source}` : ""}\n\n${t.kitFooter}`)}`} target="_blank" rel="noopener noreferrer" aria-label={t.share} className="flex h-10 items-center gap-1.5 rounded-full bg-[#1f9d55] px-3 text-sm font-semibold text-white"><Share2 className="size-4" aria-hidden /><span className="hidden lg:inline">{t.share}</span></a>}
         <button onClick={back} className="grid size-10 place-items-center rounded-full hover:bg-black/5" aria-label={t.close}><X className="size-5" /></button>
       </div>
     </div>

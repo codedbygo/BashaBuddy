@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { Baby, FileText, GraduationCap, HandHeart, IdCard, ShieldCheck, ShoppingBasket, Sparkles, Sprout, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Baby, Ear, FileText, GraduationCap, HandHeart, IdCard, ShieldCheck, ShoppingBasket, Sparkles, Sprout, Square, Volume2, type LucideIcon } from "lucide-react";
 import { api } from "./api";
 import type { Lang } from "./i18n";
+import { listenOnce, speakAsync, stopSpeaking, type VoiceMode } from "./voice";
+import { bestMatch } from "./text";
 
 // Machine-drafted translations for ta, kn, mr, ml; review with a native speaker before real use.
 type L = Record<Lang, string>;
@@ -101,15 +103,75 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
-export const CAT_TEXT: Record<"heading" | "askHint" | "aiChip" | "verified", L> = {
+export const CAT_TEXT: Record<"heading" | "askHint" | "aiChip" | "verified" | "listen" | "sayOne" | "options" | "notHeard", L> = {
+  listen: { en: "Hear the options", hi: "विकल्प सुनें", te: "ఎంపికలు వినండి", ta: "தேர்வுகளைக் கேளுங்கள்", kn: "ಆಯ್ಕೆಗಳನ್ನು ಕೇಳಿ", mr: "पर्याय ऐका", ml: "ഓപ്ഷനുകൾ കേൾക്കൂ" },
+  sayOne: { en: "What have you come for today? Say one of these.", hi: "आज आप किस काम से आए हैं? इनमें से एक बोलिए।", te: "ఈరోజు మీరు ఏ పని కోసం వచ్చారు? వీటిలో ఒకటి చెప్పండి.", ta: "இன்று எதற்காக வந்தீர்கள்? இவற்றில் ஒன்றைச் சொல்லுங்கள்.", kn: "ಇಂದು ನೀವು ಯಾವ ಕೆಲಸಕ್ಕೆ ಬಂದಿದ್ದೀರಿ? ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಹೇಳಿ.", mr: "आज तुम्ही कोणत्या कामासाठी आला आहात? यापैकी एक सांगा.", ml: "ഇന്ന് എന്തിനാണ് വന്നത്? ഇവയിൽ ഒന്ന് പറയൂ." },
+  options: { en: "Say one of these, or ask your question.", hi: "इनमें से एक बोलिए, या अपना सवाल पूछिए।", te: "వీటిలో ఒకటి చెప్పండి, లేదా మీ ప్రశ్న అడగండి.", ta: "இவற்றில் ஒன்றைச் சொல்லுங்கள், அல்லது உங்கள் கேள்வியைக் கேளுங்கள்.", kn: "ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಹೇಳಿ, ಅಥವಾ ನಿಮ್ಮ ಪ್ರಶ್ನೆ ಕೇಳಿ.", mr: "यापैकी एक सांगा, किंवा तुमचा प्रश्न विचारा.", ml: "ഇവയിൽ ഒന്ന് പറയൂ, അല്ലെങ്കിൽ നിങ്ങളുടെ ചോദ്യം ചോദിക്കൂ." },
+  notHeard: { en: "I did not hear you. Tap the button to try again.", hi: "मैं सुन नहीं पाया। फिर से कोशिश करने के लिए बटन दबाइए।", te: "నాకు వినిపించలేదు. మళ్ళీ ప్రయత్నించడానికి బటన్ నొక్కండి.", ta: "எனக்குக் கேட்கவில்லை. மீண்டும் முயல பொத்தானை அழுத்துங்கள்.", kn: "ನನಗೆ ಕೇಳಿಸಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಬಟನ್ ಒತ್ತಿ.", mr: "मला ऐकू आले नाही. पुन्हा प्रयत्न करण्यासाठी बटण दाबा.", ml: "എനിക്ക് കേട്ടില്ല. വീണ്ടും ശ്രമിക്കാൻ ബട്ടൺ അമർത്തൂ." },
   heading: { en: "What do you need help with?", hi: "आपको किसमें मदद चाहिए?", te: "మీకు దేనిలో సహాయం కావాలి?", ta: "உங்களுக்கு எதில் உதவி வேண்டும்?", kn: "ನಿಮಗೆ ಯಾವುದರಲ್ಲಿ ಸಹಾಯ ಬೇಕು?", mr: "तुम्हाला कशासाठी मदत हवी आहे?", ml: "നിങ്ങൾക്ക് എന്തിനാണ് സഹായം വേണ്ടത്?" },
   askHint: { en: "Or ask anything else by voice or typing below.", hi: "या नीचे बोलकर या लिखकर कुछ भी पूछें।", te: "లేదా కింద మాట్లాడి లేదా టైప్ చేసి ఏదైనా అడగండి.", ta: "அல்லது கீழே பேசியோ தட்டச்சு செய்தோ எதையும் கேளுங்கள்.", kn: "ಅಥವಾ ಕೆಳಗೆ ಮಾತನಾಡಿ ಅಥವಾ ಟೈಪ್ ಮಾಡಿ ಏನನ್ನಾದರೂ ಕೇಳಿ.", mr: "किंवा खाली बोलून किंवा टाइप करून काहीही विचारा.", ml: "അല്ലെങ്കിൽ താഴെ സംസാരിച്ചോ ടൈപ്പ് ചെയ്തോ എന്തും ചോദിക്കൂ." },
   aiChip: { en: "AI answer · not verified, check the official website", hi: "AI उत्तर · सत्यापित नहीं, आधिकारिक वेबसाइट देखें", te: "AI సమాధానం · ధృవీకరించలేదు, అధికారిక వెబ్‌సైట్ చూడండి", ta: "AI பதில் · சரிபார்க்கப்படவில்லை, அதிகாரப்பூர்வ இணையதளத்தைப் பார்க்கவும்", kn: "AI ಉತ್ತರ · ಪರಿಶೀಲಿಸಿಲ್ಲ, ಅಧಿಕೃತ ವೆಬ್‌ಸೈಟ್ ನೋಡಿ", mr: "AI उत्तर · पडताळलेले नाही, अधिकृत वेबसाइट पहा", ml: "AI ഉത്തരം · പരിശോധിച്ചിട്ടില്ല, ഔദ്യോഗിക വെബ്സൈറ്റ് നോക്കുക" },
   verified: { en: "Checked facts", hi: "जाँची गई जानकारी", te: "తనిఖీ చేసిన సమాచారం", ta: "சரிபார்த்த தகவல்", kn: "ಪರಿಶೀಲಿಸಿದ ಮಾಹಿತಿ", mr: "तपासलेली माहिती", ml: "പരിശോധിച്ച വിവരം" },
 };
 
-export function Categories({ lang, onAsk }: { lang: Lang; onAsk: (q: string) => void }) {
+export function Categories({ lang, voiceMode, onAsk }: { lang: Lang; voiceMode: VoiceMode; onAsk: (q: string) => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [reading, setReading] = useState<string | null>(null); // the card or chip being read aloud, highlighted
+  const [voice, setVoice] = useState<"off" | "speaking" | "listening">("off");
+  const [notice, setNotice] = useState<string | null>(null);
+  const run = useRef<AbortController | null>(null);
+  useEffect(() => () => run.current?.abort(), []);
+
+  /** For people who cannot read: say the question, read each card aloud while highlighting it, then listen. */
+  async function talk() {
+    if (run.current) {
+      run.current.abort();
+      run.current = null;
+      stopSpeaking();
+      setVoice("off");
+      setReading(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    run.current = ctrl;
+    const { signal } = ctrl;
+    setNotice(null);
+    const say = async (text: string, id: string | null = null) => {
+      setVoice("speaking");
+      setReading(id);
+      await speakAsync(text, lang, signal);
+    };
+    const hear = async () => {
+      setReading(null);
+      setVoice("listening");
+      return (await listenOnce(lang, voiceMode, signal)).text.trim();
+    };
+    try {
+      await say(CAT_TEXT.sayOne[lang]);
+      for (const c of CATEGORIES) if (!signal.aborted) await say(c.label[lang], c.key);
+      if (signal.aborted) return;
+      const heard = await hear();
+      if (signal.aborted) return;
+      if (!heard) return setNotice(CAT_TEXT.notHeard[lang]);
+      const key = bestMatch(heard, CATEGORIES.map((c) => ({ id: c.key, text: [c.label[lang], c.label.en] })));
+      if (!key) return onAsk(heard); // not a category: treat it as their question ("income certificate")
+      setOpen(key);
+      const cat = CATEGORIES.find((c) => c.key === key)!;
+      const chips = [...cat.schemes.filter((id) => names[id]).map((id) => names[id]), ...cat.ask[lang]];
+      await say(cat.label[lang], key);
+      await say(CAT_TEXT.options[lang]);
+      for (const q of chips) if (!signal.aborted) await say(q, q);
+      if (signal.aborted) return;
+      const reply = await hear();
+      if (signal.aborted) return;
+      if (!reply) return setNotice(CAT_TEXT.notHeard[lang]);
+      onAsk(bestMatch(reply, chips.map((q) => ({ id: q, text: [q] }))) ?? reply);
+    } finally {
+      if (run.current === ctrl) run.current = null;
+      setVoice("off");
+      setReading(null);
+    }
+  }
   const [names, setNames] = useState<Record<string, string>>({});
   useEffect(() => {
     api.schemeNames(lang).then(setNames).catch(() => setNames({})); // offline: chips fall back to the questions only
@@ -117,11 +179,21 @@ export function Categories({ lang, onAsk }: { lang: Lang; onAsk: (q: string) => 
   const cat = CATEGORIES.find((c) => c.key === open);
   return (
     <section aria-labelledby="cats" className="mt-2">
-      <h3 id="cats" className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{CAT_TEXT.heading[lang]}</h3>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 id="cats" className="text-sm font-semibold uppercase tracking-wide text-muted">{CAT_TEXT.heading[lang]}</h3>
+        {voiceMode !== "none" && (
+          <button onClick={talk} aria-pressed={voice !== "off"}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold ${voice === "off" ? "bg-brand text-white" : "bg-saffron/15 text-ink ring-1 ring-saffron"}`}>
+            {voice === "off" ? <Volume2 className="size-4" aria-hidden /> : voice === "listening" ? <Ear className="size-4 animate-pulse" aria-hidden /> : <Square className="size-3.5 fill-current" aria-hidden />}
+            {CAT_TEXT.listen[lang]}
+          </button>
+        )}
+      </div>
+      {notice && <p role="status" className="mb-2 text-sm text-muted">{notice}</p>}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
         {CATEGORIES.map(({ key, icon: Icon, label }) => (
           <button key={key} onClick={() => setOpen(open === key ? null : key)} aria-expanded={open === key}
-            className={`group flex min-h-20 flex-col items-start gap-2 rounded-2xl p-3.5 text-left shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white/90 ring-black/5 hover:ring-brand/30"} ${key === "others" ? "col-span-2 sm:col-span-2" : ""}`}>
+            className={`group flex min-h-20 flex-col items-start gap-2 rounded-2xl p-3.5 text-left shadow-card ring-1 transition hover:-translate-y-0.5 ${open === key ? "bg-brand text-white ring-brand" : "bg-white/90 ring-black/5 hover:ring-brand/30"} ${reading === key ? "scale-105 ring-4 ring-saffron" : ""} ${key === "others" ? "col-span-2 sm:col-span-2" : ""}`}>
             <span className={`grid size-9 place-items-center rounded-xl ${open === key ? "bg-white/20 text-white" : "bg-brand-soft text-brand"}`}><Icon className="size-5" aria-hidden /></span>
             <span className="text-[15px] font-medium leading-snug">{label[lang]}</span>
           </button>
@@ -132,13 +204,13 @@ export function Categories({ lang, onAsk }: { lang: Lang; onAsk: (q: string) => 
           <div className="flex flex-wrap gap-2">
             {cat.schemes.filter((id) => names[id]).map((id) => (
               <button key={id} onClick={() => onAsk(names[id])}
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-2 text-left text-sm font-medium text-brand hover:bg-brand/15">
+                className={`inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-2 text-left text-sm font-medium text-brand hover:bg-brand/15 ${reading === names[id] ? "ring-4 ring-saffron" : ""}`}>
                 <ShieldCheck className="size-4 shrink-0" aria-label={CAT_TEXT.verified[lang]} />{names[id]}
               </button>
             ))}
             {cat.ask[lang].map((q) => (
               <button key={q} onClick={() => onAsk(q)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-left text-sm font-medium text-ink ring-1 ring-black/10 hover:ring-brand/30">
+                className={`inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-left text-sm font-medium text-ink ring-1 hover:ring-brand/30 ${reading === q ? "ring-4 ring-saffron" : "ring-black/10"}`}>
                 <Sparkles className="size-4 shrink-0 text-violet-700" aria-hidden />{q}
               </button>
             ))}

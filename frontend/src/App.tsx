@@ -345,7 +345,7 @@ export default function App() {
         </p>
 
         {messages.length === 0 ? (
-          <Hero t={t} lang={lang} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} onAnalytics={() => setAnalyticsOpen(true)} onHelper={helper ? undefined : toggleHelper} />
+          <Hero t={t} lang={lang} voiceMode={voiceMode} phase={phase} speaking={!!speech.speakingId} voiceAvailable={voiceAvailable} disabled={micDisabled} onMic={onMic} onAsk={ask} micError={micError} onHandsFree={() => openOverlay({ kind: "handsfree" })} onFinder={() => openFinder(false)} onHood={() => setHoodOpen(true)} onAnalytics={() => setAnalyticsOpen(true)} onHelper={helper ? undefined : toggleHelper} />
         ) : (
           <section aria-label="Conversation" aria-live="polite" className="mt-5 space-y-4">
             {messages.map((m) =>
@@ -549,7 +549,7 @@ function Header({ t, lang, setLang, server, onRetry, onClear, onHandsFree, helpe
   );
 }
 
-function Hero({ t, lang, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood, onAnalytics, onHelper }: { t: Strings; lang: Lang; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void; onAnalytics: () => void; onHelper?: () => void }) {
+function Hero({ t, lang, voiceMode, phase, speaking, voiceAvailable, disabled, onMic, onAsk, micError, onHandsFree, onFinder, onHood, onAnalytics, onHelper }: { t: Strings; lang: Lang; voiceMode: VoiceMode; phase: Phase; speaking: boolean; voiceAvailable: boolean; disabled: boolean; onMic: () => void; onAsk: (q: string) => void; micError: string | null; onHandsFree: () => void; onFinder: () => void; onHood: () => void; onAnalytics: () => void; onHelper?: () => void }) {
   const recording = phase === "recording";
   return (
     <div className="animate-rise">
@@ -587,7 +587,7 @@ function Hero({ t, lang, phase, speaking, voiceAvailable, disabled, onMic, onAsk
         </span>
       </button>
 
-      <Categories lang={lang} onAsk={onAsk} />
+      <Categories lang={lang} voiceMode={voiceMode} onAsk={onAsk} />
 
       <section className="mt-6 rounded-3xl bg-white/90 p-5 shadow-card ring-1 ring-black/5">
         <h3 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-brand" aria-hidden />{t.trustTitle}</h3>

@@ -261,3 +261,18 @@ export function lastWeek(log: HelperLog, day: string): { day: string; n: number 
     return { day: key, n: log[key]?.n ?? 0 };
   });
 }
+
+/** Lowercase words of 3+ letters, any script. */
+const wordsOf = (t: string) => t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length >= 3);
+/** The option sharing the most words with what was heard (a word counts if one starts with the other's first 4 letters). */
+export function bestMatch(heard: string, options: { id: string; text: string[] }[]): string | null {
+  const said = wordsOf(heard);
+  const near = (a: string, b: string) => a.startsWith(b.slice(0, 4)) || b.startsWith(a.slice(0, 4));
+  let best: string | null = null;
+  let top = 0;
+  for (const o of options) {
+    const n = wordsOf(o.text.join(" ")).filter((w) => said.some((s) => near(s, w))).length;
+    if (n > top) [best, top] = [o.id, n];
+  }
+  return best;
+}

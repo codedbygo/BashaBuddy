@@ -159,3 +159,14 @@ test("official form understands spoken answers", async () => {
   assert.equal(parseFieldValue(gender, "महिला"), "FEMALE");
   assert.equal(parseFieldValue(f("first"), "పురుషుడు"), "PURUSHUDU"); // a name box keeps the spoken word
 });
+
+test("home categories understand a spoken choice", async () => {
+  const { bestMatch } = await import("./text.ts");
+  const cats = { students: ["విద్యార్థులు", "छात्र", "Students"], ration: ["రేషన్, గ్యాస్", "राशन और गैस", "Ration & gas"], pension: ["పింఛను", "पेंशन", "Pension"], certificates: ["ధృవీకరణ పత్రాలు", "प्रमाण पत्र", "Certificates"] };
+  const opts = (_l: string) => Object.entries(cats).map(([id, text]) => ({ id, text }));
+  assert.equal(bestMatch("రేషన్", opts("te")), "ration");
+  assert.equal(bestMatch("నేను విద్యార్థిని", opts("te")), "students");
+  assert.equal(bestMatch("पेंशन चाहिए", opts("hi")), "pension");
+  assert.equal(bestMatch("income certificate kaise banaye", opts("hi")), "certificates");
+  assert.equal(bestMatch("hello", opts("te")), null); // not a category: asked as a question instead
+});
