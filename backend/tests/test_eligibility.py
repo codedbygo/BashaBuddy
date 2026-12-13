@@ -23,7 +23,7 @@ def test_every_rule_uses_a_known_profile_field():
     for s in assistant.SCHEMES:
         for rule in s.get("match", []):
             assert rule["field"] in eligibility.FIELDS, (s["id"], rule)
-            assert {"min", "in", "is"} & rule.keys(), (s["id"], rule)
+            assert {"min", "max", "in", "is"} & rule.keys(), (s["id"], rule)
         for rel in s.get("related", []):
             assert rel in assistant.BY_ID, (s["id"], rel)
 
@@ -36,6 +36,7 @@ def test_elderly_low_income_woman_gets_pension_and_ration_card():
     assert pension["status"] == "likely"
     assert any("60" in r for r in pension["reasons"])
     assert "national-scholarship" not in ids(res) and "pm-kisan" not in ids(res)
+    assert "pmmvy-maternity" not in ids(res)  # a 67-year-old is not asked about maternity support
 
 
 def test_young_person_does_not_get_pension():
@@ -160,3 +161,8 @@ def test_finder_says_when_the_asked_scheme_did_not_come_up():
     assert "office" in young["message"] and "pension" in young["message"].lower()
     old = find({"age": 70, "low_income": True, "focus": "old-age-pension"})
     assert any(m["scheme_id"] == "old-age-pension" for m in old["matches"]) and "did not come up" not in old["message"]
+
+
+def test_scheme_asked_about_comes_first():
+    res = find({"age": 67, "gender": "female", "occupation": "homemaker", "low_income": True, "focus": "old-age-pension"})
+    assert ids(res)[0] == "old-age-pension"

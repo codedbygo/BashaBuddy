@@ -192,7 +192,7 @@
   },
   {
     "id": "pmmvy-maternity",
-    "match": [{"field": "gender", "in": ["female"]}, {"field": "pregnant", "is": true}],
+    "match": [{"field": "gender", "in": ["female"]}, {"field": "pregnant", "is": true}, {"field": "age", "max": 50}],
     "related": ["aadhaar-update"],
     "category": "women",
     "keywords": ["pregnant", "pregnancy", "maternity", "matru vandana", "pmmvy", "lactating", "गर्भवती", "मातृ वंदना", "मातृत्व", "गर्भिणी", "గర్భిణీ", "గర్భిణి", "మాతృ వందన", "ప్రసూతి", "garbhini"],

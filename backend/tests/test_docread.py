@@ -82,3 +82,11 @@ def test_sideways_photo_is_turned_upright():
     img.rotate(-90, expand=True).save(buf, "JPEG")
     f = docread.facts(docread.read_lines(buf.getvalue()))
     assert f["name"] == "RAVI KUMAR" and f["dob"] == "15081990" and f["aadhaar"] == "123456789012"
+
+
+def test_aadhaar_back_gives_address_parts_and_keeps_the_pin():
+    lines = ["Unique Identification Authority of India", "Address:", "S/O: Ramesh Kumar, H No 4-12, Gandhi Nagar,",
+             "Ameerpet, Hyderabad, Telangana - 500016", "1234 5678 9012"]
+    f = docread.facts(lines)
+    assert f["pin"] == "500016" and f["relative"] == "RAMESH KUMAR" and f["locality"] == "GANDHI NAGAR" and f["town"] == "AMEERPET"
+    assert "1234" not in f["address"]

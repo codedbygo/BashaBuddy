@@ -38,3 +38,6 @@ docs/tech-guide.md
 
 # Government forms found by search at runtime (re-found on demand)
 backend/data/forms_found.json
+
+docs/demo-script.md
+

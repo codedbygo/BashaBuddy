@@ -292,6 +292,7 @@ export function EligibilityFinder({ lang, t, voiceMode, autoVoice, focus, onKit,
 
             <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/5">
               <p className="text-sm font-semibold text-muted">{t.efStep.replace("{n}", String(qs.indexOf(key) + 1)).replace("{total}", String(qs.length))}</p>
+              {key !== "who" && answers.who && answers.who !== "me" && <p className="font-semibold text-brand">{t.efFor.replace("{who}", currentLabel)}</p>}
               <h2 className="mt-1 font-display text-2xl font-bold leading-snug" aria-live="polite">{t.efQ[key]}</h2>
 
               {key === "age" ? (

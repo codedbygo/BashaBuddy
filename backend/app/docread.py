@@ -101,6 +101,7 @@ def facts(lines: list[str]) -> dict[str, str]:
         out["relative"] = _spaced(m.group(1).strip()).upper()
     if m := re.search(r"address\s*:?\s*(.+)", text, re.I | re.S):
         addr = re.sub(r"\b[SDWC]\s?/\s?O[:.\s]+[A-Za-z .]+?,", "", m.group(1).split("Mobile")[0])
+        addr = re.sub(r"(?<!\d)\d{4}\s?\d{4}\s?\d{4}(?!\d)", "", addr)  # the Aadhaar number printed under the address
         out["address"] = re.sub(r"(,\s*)+", ", ", " ".join(addr.replace("\n", ", ").split())).strip(" ,").upper()[:200]
     if m := re.search(r"(?<!\d)(\d{6})(?!\d)", out.get("address", "") or flat):
         out["pin"] = m.group(1)
@@ -114,6 +115,13 @@ def facts(lines: list[str]) -> dict[str, str]:
             if idx:  # "..., HYDERABAD, TELANGANA - 500001": the place before the state is usually the district
                 out["district"] = re.sub(r"\d", "", parts[idx - 1]).strip()
             break
+    # what is left of the address after house, district, state and PIN: "GANDHI NAGAR" (locality), "AMEERPET" (town)
+    rest = [p.strip() for p in re.split(r",|-\s", out.get("address", ""))
+            if p.strip() and not re.search(r"\d|\b(?:H|D|DOOR|HOUSE)\s?NO\b", p) and p.strip() not in (out.get("district"), out.get("state"))]
+    if rest:
+        out["locality"] = rest[0]
+        if len(rest) > 1:
+            out["town"] = rest[-1]
     if m := re.search(r"(?<!\d)([6-9]\d{9})(?!\d)", flat.replace(" ", "")):
         out["mobile"] = m.group(1)
     if m := re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", flat):
@@ -128,7 +136,8 @@ RULES = [(r"aadh?aa?r|\buid\b", "aadhaar"), (r"\bpan\b|permanent account", "pan"
          (r"mother", None), (r"birth|\bdob\b", "dob"), (r"gender|\bsex\b", "gender"), (r"mobile|phone", "mobile"),
          (r"\bpin\b|pin_?code|postal", "pin"), (r"\bstate\b", "state"), (r"district", "district"),
          (r"house|door|flat", "house"), (r"ifsc", "ifsc"), (r"account", "account"), (r"\bage\b", "age"),
-         (r"village|town|locality|street|panchayat|taluk|mandal|block|ward|local_?body", None),
+         (r"street|locality|colony|area|landmark", "locality"), (r"village|town|city", "town"),
+         (r"panchayat|taluk|mandal|block|ward|local_?body|secretariat|e-?mail", None),
          (r"address", "address"), (r"name", "name")]
 
 

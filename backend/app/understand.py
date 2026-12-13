@@ -80,7 +80,9 @@ def ask(text: str, lang: str = "en") -> tuple[str, str] | str | None:
         return hit
     question = re.sub(r"\d{4,}", "#", text)[:300]  # never send a phone, Aadhaar or account number
     system = SYSTEM.replace("{language}", LANG_NAMES.get(lang, "English"))
-    reply = chat([{"role": "system", "content": system}, {"role": "user", "content": question}], max_tokens=2500)  # reasoning tokens count too
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": question}]
+    # Groq first (about 1 s), then Nemotron (free but often 30 s+); both free tiers
+    reply = groq_chat(messages) or chat(messages, max_tokens=2500)  # reasoning tokens count too
     if reply is None:
         return None
     got = parse(reply)
@@ -124,6 +126,26 @@ def _cache(key: str, got: tuple[str, str] | str) -> None:
         analytics._redis([["SET", _redis_key(key), json.dumps(value, ensure_ascii=False), "EX", CACHE_SECONDS]])
     except Exception as e:  # a cache must never break an answer
         log.warning("Redis write failed: %s", type(e).__name__)
+
+
+GROQ_MODEL = os.getenv("GROQ_CHAT_MODEL", "openai/gpt-oss-120b")
+
+
+def groq_chat(messages: list[dict], timeout: float = 12) -> str | None:
+    """A quick answer from Groq's free tier (GROQ_API_KEY); None without a key, on a limit or on any failure."""
+    key = os.getenv("GROQ_API_KEY", "").strip()
+    if not key:
+        return None
+    body = {"model": GROQ_MODEL, "temperature": 0.2, "reasoning_effort": "low", "max_completion_tokens": 1200, "messages": messages}
+    req = urllib.request.Request("https://api.groq.com/openai/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                                          "User-Agent": "BhashaBuddy/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            return json.load(res)["choices"][0]["message"]["content"] or None
+    except Exception as e:
+        log.warning("Groq call failed: %s", type(e).__name__)
+        return None
 
 
 def chat(messages: list[dict], max_tokens: int = 2500, timeout: float = TIMEOUT, model: str | None = None, effort: str | None = None) -> str | None:

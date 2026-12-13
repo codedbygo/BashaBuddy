@@ -95,6 +95,8 @@ def _check(rule: dict, value: object) -> bool | None:
         return None
     if "min" in rule:
         return isinstance(value, int) and value >= rule["min"]
+    if "max" in rule:
+        return isinstance(value, int) and value <= rule["max"]
     if "in" in rule:
         return value in rule["in"]
     return bool(value == rule["is"])
@@ -134,7 +136,8 @@ def find(profile: Profile) -> EligibilityResult:
             last_verified=scheme.get("last_verified"),
         ))
     # Likely before maybe, then the ones with more confirmed reasons first.
-    matches.sort(key=lambda m: (m.status != "likely", -len(m.reasons)))
+    # The scheme asked about in chat first ("will my mother get a pension?"), then likely before maybe, more reasons first.
+    matches.sort(key=lambda m: (m.scheme_id != profile.focus, m.status != "likely", -len(m.reasons)))
     return EligibilityResult(
         matches=matches,
         message=_message(profile.focus, matches, lang),

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, Cpu, Ear, Loader2, Lock, MessageSquareText, ScanSearch, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
+import { ArrowDown, Cpu, Ear, FileText, Loader2, Lock, MessageSquareText, ScanSearch, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
 import { BackButton, useBackToClose } from "./back";
 import { api, type Stats } from "./api";
 import { LANGS } from "./i18n";
@@ -29,8 +29,11 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
     { icon: MessageSquareText, title: "Confirm", body: "Nothing is answered unchecked. The user sees and edits the transcript; voice-only mode reads it back and waits for a spoken yes or no.",
       chain: ["Spoken yes / no", "Large Yes / No buttons"] },
     { icon: ShieldCheck, title: "Safety first", body: `${stats?.safety_checks.length ?? 4} checks run before anything else: emergencies (112, Tele-MANAS), OTP and PIN sharing, prompt injection, and requests to submit or track applications.` },
-    { icon: ScanSearch, title: "Understand", body: `Rule-based, no LLM. Detects the question type (${stats?.question_types.length ?? 5} types) and matches the service by keywords in five Indian scripts and romanized spellings. Remembers the last service for follow-ups, but never reuses it when a new service is named.` },
-    { icon: Cpu, title: "Answer or find", body: `Answers come only from the dataset (${stats ? `${stats.schemes} services` : "every service"}), with the official source. Loose words or spelling mistakes ("college fees", "pention") get "Did you mean…?" with choices, never an answer. Unknown service: "I don't have verified information", never a guess. The eligibility finder applies per-scheme rules; an unanswered question makes a scheme "maybe", never excludes it. The visit plan orders prerequisite certificates first and merges shared documents into one list.` },
+    { icon: ScanSearch, title: "Understand", body: `Rules first, in every language. Detects the question type (${stats?.question_types.length ?? 5} types) and matches the service by keywords in five Indian scripts and romanized spellings. Remembers the last service for follow-ups, but never reuses it when a new service is named. Only when the rules do not understand, a free AI model (Groq, then NVIDIA Nemotron) names the service, so the answer still comes from our data, or writes a short answer for other government questions, marked as an unverified AI answer. Numbers are masked before sending and every AI reply is cached in Redis.`,
+      chain: ["Rules (instant, offline)", "Groq GPT-OSS", "NVIDIA Nemotron", "\"I don't know\""] },
+    { icon: Cpu, title: "Answer or find", body: `Answers come only from the dataset (${stats ? `${stats.schemes} services` : "every service"}), with the official source. Loose words or spelling mistakes ("college fees", "pention") get "Did you mean…?" with choices, never an answer. A service outside our data: an AI answer labelled as unverified, or "I don't have verified information". The eligibility finder applies per-scheme rules; an unanswered question makes a scheme "maybe", never excludes it. The visit plan orders prerequisite certificates first and merges shared documents into one list.` },
+    { icon: FileText, title: "Fill the official form", body: "Finds the real application PDF on a government site (gov.in, nic.in only), checks it is an application form for that service and state, reads its boxes and asks each one by voice in the user's language. A photo of the Aadhaar, PAN or passbook fills matching boxes, read on this computer by local OCR. The answers are written onto the real PDF for printing.",
+      chain: ["Saved official form", "Today's form (web search)", "Older official form", "BhashaBuddy standard form"] },
     { icon: Volume2, title: "Speak", body: "Never reads an Indian language with an English voice.",
       chain: ["Device voice", stats?.read_aloud_server === false ? "Server voice (off)" : "Server voice", "Text on screen"] },
   ];
@@ -47,8 +50,8 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
 
       <div className="mx-auto max-w-2xl space-y-6 p-4 pb-16">
         <section>
-          <h2 className="font-display text-3xl font-bold leading-tight">No LLM. Every answer can be traced to a line of data.</h2>
-          <p className="mt-2 text-muted">A wrong eligibility rule costs a family a day's wages, so BhashaBuddy only answers from its dataset and says "I don't know" otherwise.</p>
+          <h2 className="font-display text-3xl font-bold leading-tight">Facts come from data, never from an AI. Every answer can be traced to a line of data.</h2>
+          <p className="mt-2 text-muted">A wrong eligibility rule costs a family a day's wages, so our services are answered only from checked data. Free AI models help only where rules cannot: questions outside our services, labelled as unverified.</p>
         </section>
 
         {!stats ? (
@@ -111,7 +114,7 @@ export function UnderTheHood({ voiceMode, onClose }: { voiceMode: VoiceMode; onC
             <li>No accounts, no stored conversations. Audio is processed in memory and discarded.</li>
             <li>Eligibility answers are used for one reply and never saved.</li>
             <li>Form details spoken for the counter draft never leave the phone.</li>
-            <li>Never asks for Aadhaar, OTP or bank details.</li>
+            <li>Never asks for an OTP, PIN or password. An uploaded Aadhaar card is read on this computer, is never sent anywhere and is never saved; the Aadhaar number is written on the form but never read aloud.</li>
             <li>Helper mode (one phone, many citizens): "Next person" wipes the conversation, finder answers and plan. Only a count of people helped today stays on the phone.</li>
           </ul>
         </section>

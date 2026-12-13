@@ -273,6 +273,10 @@ def official_states(scheme_id: str) -> list[str]:
                   and hashlib.sha256(v["url"].encode()).hexdigest()[:24] in readable)
 
 
+NO_FORM = "No official PDF form was found for this service. It may be online-only: use the state portal."
+_no_form: dict[str, float] = {}  # search key -> time until which "no form" is remembered
+
+
 def find_official_form(scheme_id: str, state: str | None = None) -> dict:
     scheme = BY_ID.get(scheme_id)
     if scheme is None:
@@ -286,6 +290,9 @@ def find_official_form(scheme_id: str, state: str | None = None) -> dict:
         if hit := _saved(key):
             return {"scheme_id": scheme_id, "state": state or None, **hit, "source": "saved"}
 
+    miss_key = keys[0]
+    if time.time() < _no_form.get(miss_key, 0):  # searched recently and found nothing: answer at once, save the free quota
+        raise FormError("no_form", NO_FORM)
     where = f" in the state of {state}" if state else " (a national scheme)"
     name = scheme["name"]["en"]
     # 1. today's form; 2. any earlier official version (offices usually accept the same details); 3. caller uses the standard form
@@ -311,7 +318,8 @@ def find_official_form(scheme_id: str, state: str | None = None) -> dict:
             entry = {"url": f.url, "title": (f.title or f"{name}{where}")[:200], **({"older": True} if older or archived else {})}
             _remember(f"find:{scheme_id}|{state.lower() or '*'}", entry)
             return {"scheme_id": scheme_id, "state": state or None, **entry, "source": "search"}
-    raise FormError("no_form", "No official PDF form was found for this service. It may be online-only: use the state portal.")
+    _no_form[miss_key] = time.time() + 6 * 3600  # ponytail: per process; a restart searches again
+    raise FormError("no_form", NO_FORM)
 
 
 # --- read -------------------------------------------------------------------
